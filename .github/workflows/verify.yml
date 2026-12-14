@@ -1,0 +1,50 @@
+name: Verify JUICE OS
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release:
+    name: Test source and committed release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Check offline behaviour, storage, import and restore
+        run: node --test tests/*.mjs
+      - name: Check the Folio ZIP and rebuild the web app
+        run: |
+          unzip -t docs/JUICE-OS-Folio.zip
+          unzip -p docs/JUICE-OS-Folio.zip JUICE-OS.html | cmp - docs/JUICE-OS.html
+          unzip -p docs/JUICE-OS-Folio.zip Start-here.txt | cmp - assets/Start-here.txt
+          node build.mjs
+          git diff --exit-code -- docs ':!docs/JUICE-OS-Folio.zip'
+      - name: Verify published app files
+        if: github.event_name != 'pull_request' && github.repository == 'jujubeans85/juice-os'
+        run: |
+          site='https://jujubeans85.github.io/juice-os'
+          for attempt in {1..15}; do
+            if curl -fsS --max-time 10 "$site/offline.js?check=$GITHUB_RUN_ID-$attempt" | cmp -s - docs/offline.js; then
+              curl -fsS --max-time 15 "$site/index.html" | cmp - docs/index.html
+              curl -fsS --max-time 15 "$site/sw.js" | cmp - docs/sw.js
+              echo 'Live release verified against this commit.' >> "$GITHUB_STEP_SUMMARY"
+              echo 'Live release verified against this commit.'
+              exit 0
+            fi
+            sleep 8
+          done
+          echo "::error::Live release could not be verified. Check Pages settings and the deployment log."
+          exit 1
