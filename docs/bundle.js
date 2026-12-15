@@ -233,9 +233,18 @@
         return;
       }
       if (entries.length>32) return fail(name,Error('Too many HTML pages. Choose a smaller folder.'));
+      let guardPack;
+      // Read text entries even when the packer does not inline them (e.g. a module or second page).
+      // The install screen independently checks the exact compiled bytes for each candidate.
+      if (!loose || map.size>pages.length) {
+        try {
+          guardPack=await window.JuiceGuard.inventory(map,bytes=>decoder.decode(bytes));
+        } catch(e) {return fail(name || 'Selection',e);}
+      }
       for (const p of entries) {
         try {
           const entry = await compile(map,p);
+          if(guardPack)entry.guardPack=guardPack;
           total += encoder.encode(entry.html).length;
           check(total <= maxArchive, 'Selection exceeds 32 MiB. Import fewer apps at once.');
           if (entries.length === 1 && /\.zip$/i.test(name)) {
@@ -250,7 +259,9 @@
     for (const f of selected) {
       const path = f.webkitRelativePath || f.name;
       const root = path.includes('/') ? path.split('/')[0] : '';
-      if (/\.zip$/i.test(path)) {
+      // Inside an app folder, a nested ZIP is an opaque attachment, as it is in a ZIP app.
+      if (/\.zip$/i.test(path) && !(root && selected.some(v=>
+          v.webkitRelativePath?.startsWith(root+'/') && htmlPath.test(v.webkitRelativePath)))) {
         try {await pack(await unzip(f),path,false);} catch(e) {fail(path,e);}
         continue;
       }

@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {deflateRawSync,crc32} from 'node:zlib';
-globalThis.window = {};
+globalThis.window = {acorn:(await import('../docs/acorn.js')).default};
+await import('../docs/guard.js');
 await import('../docs/bundle.js');
 const pack = window.bundleFiles;
 const file = (path,data) => Object.assign(new File([data],path.split('/').pop()),{webkitRelativePath:path});
@@ -61,4 +62,37 @@ test('invalid archives have individual failures, independent ZIPs open',async ()
 test('large repeated assets respect compiled size limit',async () => {
  const [a] = await pack([file('a.html','<img src="a.png">'.repeat(10)),file('a.png',new Uint8Array(1<<20))]);
  assert.match(a.error,/12 MiB/);
+});
+
+test('GUARD checks unused JS, alternate pages, CSS, modules and nested content separately',async()=>{
+ const entries=[['index.html','<title>A</title><script src="app.js"></script>'],
+  ['app.js','if(false)fetch("https://first.example.invalid/api");'],
+  ['other.html','<meta http-equiv=refresh content="0;url=//second.example.invalid">'],
+  ['unused.mjs','if(false) navigator.clipboard.readText()'],
+  ['nested.zip','opaque'],['extra.css','body{background:url(//img.example.invalid/test)}']];
+ for(const f of [[zip(entries)],[zip(entries,{stored:true})],entries.map(([name,text])=>file('folder/'+name,text))]){
+  const rows=await pack(f);
+  assert.equal(rows.length,1);
+  const r=rows[0];assert.ok(r.guardPack,r.error);
+  const g=window.JuiceGuard.review(r.html,r.guardPack);
+  assert.equal(g.files,5);
+  assert.deepEqual(g.app.items.map(i=>i.id),['fetch']);
+  assert.deepEqual(g.extra.map(i=>i.id).sort(),['asset','clipboard','opaque','redirect']);
+  assert.ok(g.extra.some(i=>i.file.endsWith('unused.mjs')));
+  assert.equal(g.level,3);
+ }
+});
+test('GUARD does not waive a CRC failure in an unused script',async()=>{
+ const z=zip([['index.html','<p>Hi</p>'],['unused.js','const sentinel=17;']],{stored:true});
+ const raw=Buffer.from(await z.arrayBuffer());raw[raw.indexOf('sentinel')]^=1;
+ const [r]=await pack([file('broken.zip',raw)]);
+ assert.match(r.error,/integrity/);assert.equal(r.html,undefined);
+});
+test('GUARD rejects a missing scanner and keeps non-app ZIPs in document mode',async()=>{
+ const save=window.JuiceGuard;
+ try{
+  window.JuiceGuard=undefined;
+  const [broken,doc]=await pack([zip([['index.html','sample']]),zip([['notes.txt','sample']])]);
+  assert.ok(broken.error&&!broken.html);assert.match(doc.error,/No HTML/);
+ }finally{window.JuiceGuard=save;}
 });

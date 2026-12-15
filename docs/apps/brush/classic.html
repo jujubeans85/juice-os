@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  
+  
+  <meta name="description" content="Type a message, render it in Adam's real handwriting, and save it as an image.">
+  <title>Juice Brush · Classic composer</title>
+  <link rel="stylesheet" href="working.css?v=20260921-1">
+  
+  <script defer src="data/adam-hand-v1.b9cc17b0a0b3.js"></script>
+  <script defer src="data/adam-hand-capture03.b28f4d48280e.js"></script>
+  <script defer src="speech.js?v=20260912-1"></script>
+  <script defer src="composition.js?v=20260921-1"></script>
+  <script defer src="backgrounds.js?v=20260921-1"></script>
+  <script defer src="working.js?v=20260921-1"></script>
+
+<!-- JUICE app identity: keep icon, page accent and share image aligned. -->
+<meta name="theme-color" content="#B8E348">
+<meta name="apple-mobile-web-app-title" content="Fonts">
+<link rel="icon" type="image/svg+xml" href="identity/icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="identity/icon-180.png">
+<link rel="stylesheet" href="identity/identity.css">
+</head>
+<body>
+  <a href="index.html" style="position:relative;z-index:2;display:inline-block;padding:14px;color:inherit">← Juice Brush</a>
+<header class="site-header">
+  <div><p class="eyebrow">YOUR HAND, ON TAP</p><h1><img class="juice-identity-mark" src="identity/icon.svg" alt="" width="48" height="48">juice fonts</h1><p class="subhead">Your words. Your handwriting.</p></div>
+  <div class="status-cluster"><span id="readyDot" class="ready-dot"></span><span id="status" role="status" aria-live="polite">Starting…</span></div>
+</header>
+<main class="app-shell">
+  <section class="editor-card" aria-labelledby="writeHeading">
+    <div class="section-heading"><h2 id="writeHeading"><label for="text">Type your text</label></h2><button id="clearBtn" class="quiet-button" type="button">Clear</button></div>
+    <textarea id="text" spellcheck="true" autocapitalize="sentences" aria-describedby="textHelp" maxlength="5000">MADE WITH LOVE.
+A LITTLE WONKY. ALL ME.</textarea>
+    <p id="textHelp" class="field-help">Renders as you type. New orange chisel capture. CAPITALS, with your natural variation.</p>
+    <div class="speech-controls"><button id="speechBtn" type="button" aria-pressed="false" aria-describedby="speechStatus">🎙 Speak to add text</button><p id="speechStatus" class="field-help" role="status" aria-live="polite">Dictation adds to the end of your message.</p></div>
+    <p class="field-help">Dictation uses your browser’s speech service; its provider may process audio. You can also use your keyboard’s microphone.</p>
+    <details class="controls-panel" open>
+      <summary>Shape and layout</summary>
+      <div class="controls-grid">
+        <label>Handwriting<select id="dataset"><option value="capture-03">Orange chisel · new capture</option><option value="original">Original captures</option></select></label>
+        <label>Mode<select id="mode"><option value="untucked">Slightly untucked</option><option value="neat">Neat</option><option value="chisel">Chisel readable</option><option value="loose">Loose</option></select></label>
+        <label>Letter size <output id="sizeValue">100</output><input id="size" type="range" min="50" max="190" step="1" value="100"></label>
+        <label>Canvas width<input id="width" type="number" min="320" max="4096" step="10" value="1600" inputmode="numeric"></label>
+        <label>Variation seed<input id="seed" type="number" value="21" inputmode="numeric"></label>
+        <label>Ink<input id="color" type="color" value="#fd9613"></label>
+        <label>Background<input id="bg" type="color" value="#ffffff"></label>
+      </div>
+    </details>
+    <details class="controls-panel" open>
+      <summary>Backgrounds · your six</summary>
+      <div class="controls-grid">
+        <label>Choose background<select id="backgroundSlot"><option value="-1">Plain colour</option><option value="0">1 · Empty — add an image</option><option value="1">2 · Empty — add an image</option><option value="2">3 · Empty — add an image</option><option value="3">4 · Empty — add an image</option><option value="4">5 · Empty — add an image</option><option value="5">6 · Empty — add an image</option></select></label>
+        <label>Image fit<select id="backgroundFit"><option value="cover">Fill · crop edges</option><option value="contain">Fit · show whole image</option></select></label>
+        <label>Soften with background colour<input id="backgroundWash" type="range" min="0" max="100" value="0"></label>
+      </div>
+      <div class="background-actions">
+        <button id="backgroundPrev" type="button" aria-label="Previous saved background">← Previous</button><button id="backgroundNext" type="button" aria-label="Next saved background">Next →</button>
+        <button id="backgroundAdd" type="button">Add / replace image</button><button id="backgroundRemove" type="button">Clear this slot</button>
+      </div>
+      <input id="backgroundFile" type="file" accept="image/*" hidden>
+      <p id="backgroundStatus" class="field-help background-help" role="status">Images stay in this browser on this device. Keep your originals. Clear background below hides the image for transparent exports.</p>
+    </details>
+    <div class="button-grid"><button id="renderBtn" class="primary-button" type="button">Render now</button><button id="shuffleBtn" type="button">Shuffle handwriting</button></div>
+    <a class="template-link" href="templates/FONT_JUICE_Handwriting_Template.pdf" target="_blank" rel="noopener"><span aria-hidden="true">✎</span><span><strong>Handwriting template</strong><small>A4 · four samples per character · print or write on iPad</small></span><span aria-hidden="true">↗</span></a>
+  </section>
+  <section class="preview-card" aria-labelledby="previewHeading">
+    <div class="section-heading"><h2 id="previewHeading">Your handwriting</h2><span id="dimensions" class="dimensions">—</span></div>
+    <label class="transparent-control"><input id="transparent" type="checkbox"> Clear background <small>Transparent PNG for overlays</small></label>
+    <div class="canvas-wrap"><canvas id="canvas" aria-label="Your message rendered in Adam's handwriting"></canvas></div>
+    <div class="button-grid"><button id="saveBtn" class="primary-button" type="button" disabled>Save / Share PNG</button><button id="showBtn" type="button" disabled>Show PNG</button></div>
+    <div id="exportPanel" class="export-panel" hidden><p><strong>PNG ready.</strong> On iPhone or iPad, long-press the image to save it.</p><img id="exportPreview" alt="Rendered handwriting PNG"></div>
+  </section>
+</main>
+<footer><span>Handwriting renders on this device.<small id="buildInfo">Build loading</small></span><button id="installHelpBtn" class="text-button" type="button">Add to Home Screen</button></footer>
+<dialog id="installDialog"><form method="dialog"><h2>Keep juice fonts handy</h2><p>In Safari, open Share, then choose Add to Home Screen.</p><p>Open it while connected. Your text and settings are saved in this browser.</p><button class="primary-button">Done</button></form></dialog>
+<noscript><p class="no-script">Enable JavaScript to render your handwriting.</p></noscript>
+</body>
+</html>
+

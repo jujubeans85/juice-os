@@ -6,8 +6,8 @@ const dist=f=>readFileSync(new URL('../docs/'+f,import.meta.url),'utf8');
 function model(){
  const src=dist('home.js').split("document.querySelectorAll('[data-icon]')")[0];
  const window={};const document={getElementById:()=>({}),addEventListener:()=>{},createElement:()=>({})};
- const env=vm.createContext({window,document,URL,structuredClone,crypto,TextEncoder});
- for(const n of ['registry.js','desk.js'])vm.runInContext(dist(n),env);
+ const env=vm.createContext({window,document,URL,structuredClone,crypto,TextEncoder,atob,btoa});
+ for(const n of ['registry.js','desk.js','icon-store.js','pins.js'])vm.runInContext(dist(n),env);
  return vm.runInContext(src+'return {perchSource,validateCopy,writeCatalog,defaults,filesIn,fingerprint,webURL,assign:v=>config=v}})();',env);
 }
 test('code and data are independent through an upgrade, code rollback and restore',async()=>{
@@ -60,4 +60,20 @@ test('portable Perch remains local and keeps a stable key across installs and mi
  assert.equal(m.filesIn(config).length,2);
  config.perch.previous.html='<title>Conflicting file</title>';
  assert.throws(()=>m.validateCopy(backup));
+});
+test('a pin has no HTML body, and survives saving and backup validation with its Apple target',()=>{
+ const m=model(),config=m.defaults(),row={id:'4'.repeat(24),kind:'shortcut',target:'Mix the full show 🎚️',name:'Mix',icon:'bolt',tint:3};
+ config.custom.push(row);
+ const map=new Map(),store={put:(v,k)=>map.set(k,structuredClone(v)),delete:k=>map.delete(k)};
+ m.writeCatalog(store,config);
+ assert.deepEqual([...map.keys()],['cfg']);
+ assert.equal(m.filesIn(config).length,0);
+ const data={type:'juice-os-v1',config:map.get('cfg'),states:[],desk:null};
+ assert.deepEqual(m.validateCopy(data).config.custom,[row]);
+ for(const target of ['shortcuts://create-shortcut','data:text/html,test','',7]){
+  const copy=structuredClone(data);copy.config.custom[0].target=target;
+  assert.throws(()=>m.validateCopy(copy));
+ }
+ const extra=structuredClone(data);extra.config.custom[0].html='inline HTML';
+ assert.throws(()=>m.validateCopy(extra));
 });

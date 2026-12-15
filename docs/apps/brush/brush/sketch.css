@@ -1,0 +1,99 @@
+.sketch{--sk-line:#343640;--sk-box:#17181f;--sk-muted:#b4b7c5;--sk-ink:var(--lime,#d6ff71);font-size:15px;color:#f7f7fb;text-align:left;min-width:0}
+.sketch [hidden]{display:none!important}
+.sketch :is(h2,h3,p){margin:0}
+.sketch h2{font-size:22px;letter-spacing:-.6px}
+.sketch h3{font-size:18px;letter-spacing:-.4px}
+.sketch p,.sketch span,.sketch output{color:var(--sk-muted);line-height:1.48;font-size:13px;overflow-wrap:anywhere}
+.sketch p{margin-top:6px}
+.sketch button,.sketch select{display:inline-flex;align-items:center;justify-content:center;padding:0 13px;min-height:44px;min-width:0;gap:7px;white-space:nowrap;border:1px solid #41434f;background:#24252f;border-radius:11px;cursor:pointer;font-size:14px;font-weight:600;color:#f7f7fb}
+.sketch select{font-size:16px;appearance:auto;max-width:100%;text-overflow:ellipsis}
+.sketch button:disabled{opacity:.45;cursor:default}
+.sketch button.sk-major{color:#162101;background:var(--sk-ink);border-color:var(--sk-ink)}
+.sketch button.sk-plain{color:var(--sk-muted);background:none;border-color:transparent;padding:0 2px;font-size:13px}
+.sketch button:not(.sk-major)[aria-pressed="true"]{border-color:var(--sk-ink);color:var(--sk-ink);background:#1a241a}
+.sketch button:active:not(:disabled){transform:scale(.985)}
+.sketch button:not(.sk-drop) svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;fill:none}
+.sketch :focus-visible{outline:2px solid var(--sk-ink);outline-offset:3px}
+.sketch .sk-row,.sketch .sk-bar,.sketch .sk-tools,.sketch label{display:flex;align-items:center;gap:9px;min-width:0}
+.sketch .sk-tools{flex-wrap:wrap;margin-top:14px}
+.sketch .sk-tools button,.sketch .sk-row>*{flex:1}
+.sketch .sk-bar{justify-content:space-between}
+.sketch .sk-intro,.sketch .sk-title{flex-wrap:wrap;gap:13px}
+.sketch .sk-intro{margin:2px 0 12px}
+.sketch .sk-title{margin:23px 0 13px}
+.sketch #sk-state:not(:empty){margin:0 0 14px;color:#dbe5f3}
+.sketch #sk-state[data-error="true"],.sketch #sk-storage[data-error="true"]{color:#ffc2a3}
+.sketch button.sk-drop{display:flex;flex-direction:column;background:linear-gradient(130deg,#1f2227,#121319 53%);color:var(--sk-ink);padding:30px 15px;width:100%;border:1px dashed #626775;border-radius:15px;text-align:center;white-space:normal;font-size:16px}
+.sketch .sk-drop svg{width:89px;height:75px;fill:none;stroke-width:1}
+.sketch .sk-drop strong{color:#f6f8fe}
+.sketch .sk-drop span{font-weight:400}
+.sketch .sk-strip{display:flex;gap:9px;padding:3px 2px 8px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin}
+.sketch .sk-strip button{display:flex;flex-direction:column;flex:0 0 85px;gap:5px;padding:5px;scroll-snap-align:start;background:#0d0e14}
+.sketch .sk-strip img{object-fit:contain;width:72px;height:58px;border-radius:6px}
+.sketch .sk-strip span{color:inherit;max-width:76px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;font-weight:500;font-size:12px}
+.sketch .sk-columns{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(292px,1fr);gap:12px;margin-top:7px}
+.sketch .sk-panel,.sketch #sk-saved,.sketch .sk-archive{background:var(--sk-box);border:1px solid var(--sk-line);border-radius:16px;padding:15px;min-width:0}
+.sketch .sk-caption{margin:-8px 0 4px}
+.sketch #sk-name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sketch #sk-remove{flex:none}
+.sketch #sk-viewport,.sketch .sk-preview{background:#090a0e;border-radius:11px;display:grid;place-items:center;overflow:hidden;padding:14px}
+.sketch #sk-viewport{height:clamp(275px,37svh,460px)}
+.sketch #sk-surface{position:relative;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;contain:layout}
+.sketch #sk-sheet{width:100%;height:100%;display:block}
+.sketch #sk-box{position:absolute;outline:1.5px solid var(--sk-ink);box-shadow:0 0 0 5000px #0009;cursor:grab}
+.sketch #sk-box i{position:absolute;width:32px;height:32px;transform:translate(-50%,-50%);display:grid;place-items:center}
+.sketch #sk-box i:after{content:"";width:11px;height:11px;border-radius:50%;border:1.5px solid #181e0d;background:var(--sk-ink);box-shadow:0 0 0 1px #d8ff7736}
+.sketch #sk-box i:nth-child(1){top:0;left:0;cursor:nwse-resize}
+.sketch #sk-box i:nth-child(2){top:0;left:100%;cursor:nesw-resize}
+.sketch #sk-box i:nth-child(3){top:100%;left:100%;cursor:nwse-resize}
+.sketch #sk-box i:nth-child(4){top:100%;left:0;cursor:nesw-resize}
+.sketch #sk-cell{margin-top:11px;border-top:1px solid var(--sk-line);padding-top:12px}
+.sketch #sk-cell .sk-row{margin-bottom:10px}
+.sketch label{font-size:13px;color:#d9dbe6;cursor:pointer}
+.sketch label select,.sketch label input[type=range]{flex:1;min-width:0;margin:0}
+.sketch label input[type=range]{accent-color:var(--sk-ink);height:39px}
+.sketch .sk-preview{height:clamp(138px,20svh,240px);margin:13px 0 14px;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr);text-align:center}
+.sketch .sk-preview img{width:100%;height:100%;object-fit:contain}
+.sketch .sk-mode{margin:7px 0}
+.sketch #sk-pct{min-width:35px;text-align:right}
+.sketch #sk-target{font-size:19px;font-weight:650}
+.sketch .sk-bind{margin-top:10px}
+.sketch .sk-bind>*{flex:1 1 50%}
+.sketch #sk-count{letter-spacing:0;font-weight:500}
+.sketch #sk-bank{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}
+.sketch #sk-bank button{font-size:14px;color:#a7aab8;padding:4px;position:relative;background:#121319;min-height:49px}
+.sketch #sk-bank button img{object-fit:contain;width:100%;height:51px;padding:2px 0 7px}
+.sketch #sk-bank button span{font-size:10px;font-weight:600;line-height:1;position:absolute;bottom:3px;right:4px;letter-spacing:0;color:inherit}
+.sketch #sk-bank .sk-have{color:#f4f6fa;border-color:#555a65}
+.sketch #sk-bank button.sk-missing{border-color:#75633e;color:#ffcf8d}
+.sketch #sk-bank button[aria-pressed=true]{box-shadow:0 0 0 1px var(--sk-ink) inset;color:var(--sk-ink)}
+.sketch #sk-saved{margin-top:11px;padding:6px 13px 13px}
+.sketch #sk-edit{margin-top:4px}
+.sketch .sk-archive{margin-top:18px;padding:13px 15px}
+.sketch summary{color:#e6e7ef;cursor:pointer;font-size:15px;font-weight:600;padding:5px 0}
+.sketch #sk-dialog{border-radius:17px;color:#fafafa;background:#191b22;border:1px solid #484c56;max-width:min(405px,93vw);padding:21px}
+.sketch #sk-dialog::backdrop{background:#000a}
+.sketch #sk-dialog p{margin:10px 0 18px;font-size:15px}
+.sketch #sk-confirm{background:#ff99ac;color:#320c13}
+@media(max-width:860px){.sketch #sk-bank{grid-template-columns:repeat(9,minmax(0,1fr))}.sketch .sk-tools button{padding:0 10px;font-size:13px}}
+@media(max-width:725px){.sketch .sk-columns{grid-template-columns:100%}.sketch #sk-bank{grid-template-columns:repeat(6,minmax(0,1fr))}.sketch .sk-caption{margin-bottom:2px}.sketch .sk-panel{padding:12px}.sketch .sk-preview{height:150px}.sketch .sk-tools{gap:6px}.sketch .sk-intro .sk-major,.sketch .sk-title .sk-major{flex:1 1 auto}.sketch #sk-viewport{height:clamp(235px,35svh,365px)}.sketch #sk-rows,.sketch #sk-cols{padding-inline:5px}}
+
+.sketch #sk-review{border-radius:17px;color:#fafafa;background:#191b22;border:1px solid #484c56;max-width:min(650px,96vw);max-height:90svh;width:100%;padding:17px}
+.sketch #sk-review::backdrop{background:#000b}
+.sketch #sk-batch,.sketch #sk-apply{margin-top:12px;width:100%}
+.sketch #sk-order-label{margin:14px 0}
+.sketch #sk-order{width:100%;min-width:0;border:1px solid #535862;color:#fff;background:#101119;letter-spacing:.07em;border-radius:9px;padding:0 9px;font:16px ui-monospace,monospace;min-height:44px}
+.sketch #sk-contact{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));max-height:45svh;overflow:auto;padding:3px}
+.sketch #sk-contact button{padding:5px;flex-direction:column;gap:2px;font-size:12px;opacity:.55;border-color:#454957}
+.sketch #sk-contact button[aria-pressed=true]{opacity:1}
+.sketch #sk-contact button img{width:100%;height:38px;object-fit:contain}
+.sketch #sk-contact button span{font-size:12px;color:inherit}
+
+.sketch .sk-join-option{min-height:40px;gap:8px;color:#f2f2f7}
+.sketch #sk-joined{width:18px;height:18px;margin:0;accent-color:var(--sk-ink)}
+.sketch #sk-word{box-sizing:border-box;width:100%;height:44px;min-width:0;background:#101119;border:1px solid #535862;border-radius:10px;padding:0 10px;text-transform:uppercase;font-size:16px;letter-spacing:.04em}
+.sketch #sk-connected{margin-top:14px}
+.sketch #sk-joins{margin-top:5px}
+.sketch #sk-joins button{flex-basis:120px}
+.sketch #sk-joins span,.sketch #sk-joins img{max-width:100%;width:108px}
+.sketch #sk-choice{min-width:0;overflow-wrap:anywhere}

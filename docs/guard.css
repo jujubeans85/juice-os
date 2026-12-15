@@ -1,0 +1,46 @@
+/* The import report uses the existing dialog, typefaces and keyboard controls. */
+.guardTrial{color:var(--lime);font:400 .66rem var(--mono);margin-left:9px;letter-spacing:.05em;border:1px solid #baff5566;border-radius:6px;padding:4px 6px}
+#modal:has(.guardIntro){width:min(590px,calc(100% - 20px));max-height:93dvh}
+#panel:has(.guardIntro){grid-template-columns:minmax(0,1fr);gap:13px;background:radial-gradient(ellipse 110% 450px at 0 0,#29273755,transparent)}
+#panel .guardInfo{border-left:3px solid var(--lime);padding-left:12px;color:#edffe1}
+.guardIntro{display:grid;gap:7px}
+.guardBrand{color:var(--lime);display:flex;gap:8px;align-items:center;letter-spacing:.04em;font:italic 700 1.44rem/1 var(--display)}
+.guardBrand span,.guardBrand svg{height:24px;width:24px}
+.guardBrand small{margin-left:auto;font:400 .75rem var(--mono);letter-spacing:.095em;color:#c5c3d2}
+#panel .guardIntro p,#panel .guardNote{font-size:.92rem;color:#c5c2d4;line-height:1.42}
+.guarded{background:#0d0d16d9;border-radius:19px;padding:16px;gap:10px;grid-template-columns:minmax(0,1fr)}
+#panel .guardName{font-size:1.22rem;line-height:1.18;letter-spacing:-.025em;unicode-bidi:plaintext}
+.guardFile{margin-top:-4px;overflow-wrap:anywhere;unicode-bidi:plaintext}
+.severity0{--tone:#97ffda;--wash:#42e8ba13}
+.severity1{--tone:#97c9ff;--wash:#559dff1c}
+.severity2{--tone:#ffd17a;--wash:#ffba3f16}
+.severity3{--tone:#ff998c;--wash:#ff655d1a}
+.guardVerdict{border-radius:12px;padding:11px 13px;background:var(--wash)}
+.guardVerdict strong{font-size:1rem;color:var(--tone);display:flex;align-items:center;gap:9px}
+.guardVerdict strong:before{display:inline-block;content:'';border:2px solid currentColor;width:8px;height:8px;border-radius:50%;box-shadow:0 0 12px var(--wash)}
+#panel .guardVerdict p{margin-top:3px;font-size:.92rem}
+.guardSignals,.guardDelta{display:grid;gap:11px;grid-template-columns:minmax(0,1fr)}
+.guardSignal{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:3px 0 3px 13px;border-left:2px solid var(--tone)}
+.guardSignal .guardLine{line-height:1.25}
+#panel .guardSignal p,#panel .guardDelta p,#panel .guardHint{font-size:.94rem;line-height:1.39}
+#panel .guardPlace{font-size:.75rem;color:#afacbe}
+.guardSection{font:400 .81rem/1.35 var(--mono);letter-spacing:.055em;text-transform:uppercase;color:var(--lime);margin:4px 0}
+.guardDelta{gap:6px}
+.guardOrigin,.guardHash{display:block;color:#a5ceff;font:400 .85rem/1.45 var(--mono);overflow-wrap:anywhere;direction:ltr;unicode-bidi:isolate;user-select:all}
+.guardHash{font-size:.8rem;border-radius:9px;padding:8px;background:#ffffff0e}
+.guardFold{border-top:1px solid #ffffff20;min-width:0}
+.guardFold summary{cursor:pointer;padding:12px 0;min-height:46px;font-weight:700;color:#ddd9ef}
+.guardFold summary::marker{color:#a2a0b4}
+.guardFold[open]>:not(summary){margin-bottom:8px}
+#panel .guardHint{padding:10px 12px;background:#ffffff09;border-radius:10px;color:#d1cede}
+#panel .guardConsent{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #ffffff38;border-radius:13px;cursor:pointer;font-size:.98rem;line-height:1.35}
+#panel .guardConsent input[type=checkbox]{appearance:auto;display:block;min-height:0;width:24px;height:24px;margin:0;accent-color:var(--lime);flex:none}
+#panel .guardConsent:has(:checked){border-color:var(--lime);background:#c5ff4209}
+#panel:has(.guardIntro)>.ctl{min-height:50px}
+@media(max-width:500px){
+ #modal:has(.guardIntro){border-radius:21px}
+ #panel:has(.guardIntro){gap:11px;padding:14px}
+ .guarded{padding:13px;gap:9px}
+ .guardTrial{font-size:.57rem;margin-left:5px;padding:3px}
+}
+@media(max-width:360px){.guardTrial{display:none}}

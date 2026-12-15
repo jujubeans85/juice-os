@@ -7,13 +7,13 @@
   window.offlineNote=note;verified=good;
  }
  const failed=()=>status('Check offline','Offline files have not been verified. Open online in Safari and try Check & repair. If unavailable, use the Folio edition below.'+reason);
- if(window.JUICE_FILE){status('Local file','This file contains the launcher and its bundled apps. To update, back up and replace the file in the same Folio entry.',true);return}
+ if(window.JUICE_FILE){status('Local file','The local file includes Message Desk, Juice Swapper and imports. Globe tiles open in Safari. To update, back up and replace the file in the same Folio entry.',true);return}
  const sw=navigator.serviceWorker;
  const updated=()=>status('Update ready','Finish your edits, then close and reopen JUICE OS to use the new release.',verified);
  async function inspect(repair=false){
   const worker=sw?.controller;if(!worker){if(repair)failed();return}
   const result=await new Promise(ok=>{
-   const pair=new MessageChannel(),timeout=setTimeout(()=>finish(null),repair?30000:6000);
+   const pair=new MessageChannel(),timeout=setTimeout(()=>finish(null),repair?90000:25000);
    function finish(data){clearTimeout(timeout);pair.port1.close();ok(data)}
    pair.port1.onmessage=e=>finish(e.data);
    try{worker.postMessage({type:repair?'CJ_OFFLINE_REPAIR':'CJ_OFFLINE_CHECK'},[pair.port2])}catch{finish(null)}
@@ -21,7 +21,7 @@
   if(worker!==sw.controller)return;
   if(result?.type!=='CJ_OFFLINE_CHECK'||!result.complete)return failed();
   if(result.revision!==window.JUICE_REV||reg?.waiting)return updated();
-  status('Offline ready','The saved release includes the dock, Message Desk, local fonts and built-in wallpaper. Reopen in Airplane Mode to test this device.',true);
+  status('Offline ready','The saved release includes all seven apps, Message Desk, fonts and wallpaper. Live search and directions need a connection. Reopen in Airplane Mode to test this device.',true);
  }
  async function register(){
   if(!sw||!window.isSecureContext){reason=' This viewer cannot install web apps.';return failed()}

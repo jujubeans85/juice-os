@@ -10,16 +10,57 @@ An always-dark iPad Home Screen for small, trusted HTML apps. Install once, then
 4. Use the picture button to pick a wallpaper and clock type. Open **My apps → •••** to move, hide or update an app. The globe opens a separate website with its own data and network requirements.
 5. For a single-file install, [download the Folio ZIP](https://github.com/jujubeans85/juice-os/raw/refs/heads/main/docs/JUICE-OS-Folio.zip). Extract in Files and import JUICE-OS.html into Folio. Reuse that entry when you update.
 
+## Included in JUICE OS 1.4
+
+The web edition serves Juice Brush, Between Beeps, Juice Scanner, Juice Cans, Hit the Road Juice and Care Desk from `docs/apps/`. Juice Swapper uses the same editor as the toolbar. The shell caches their static files as one release. Each tool opens only when tapped. Use Home to exit. Save edits before returning home.
+
+- Use **Send to Juice Cans** in Scanner to review a batch without pasting anything. It does not start a download. Current and External device commands remain available in Scanner.
+- In **Between Beeps**, tap **Juice Brush** to load the bundled recording in Music. A separate tap starts playback.
+- A fresh install provides the apps. It never copies another device’s data. Use Care Desk’s own **Save encrypted backup** and **Restore backup** for the log. Brush sheets, Scanner catalogues, Cans recipes and route preferences have independent storage. Keep original files for any items you imported yourself.
+- The lightweight Folio edition includes Message Desk, Juice Swapper, Pin and GUARD. Its six additional tiles open the web edition. Use the Home Screen edition for the complete offline set.
+
+## JUICE Pin and Juice Swapper
+
+**Add app → Apple Shortcut** accepts an exact name from your Apple Shortcuts collection, or a plain run or editor link. **Yes, pin** adds a bolt tile. Tap the tile to run the original. **No** closes without saving. JUICE OS cannot check what exists on your device. Test with a harmless shortcut first. Each shortcut may require its own permissions or network connection.
+
+For custom art choose **Juice Swapper → Shortcut**, enter the name, then **Create shortcut → Yes**. The artwork and pin save together. The same target reuses the same tile. A hidden pin reappears if you pin it again. In **My apps → •••**, change the label without changing the destination, use **Change linked shortcut** after a rename in Apple Shortcuts, or copy the run link for use elsewhere. Removing a tile leaves the original in Shortcuts.
+
+**JUICE Pin** is an optional native picker. Use **Set up the picker once** in the Apple Shortcut panel. Then choose **JUICE Pin → select shortcut → Copy link**, return to the panel and tap **Paste**. Paste is user-initiated. Use the system paste menu if the viewer blocks the clipboard. If app links are blocked by your viewer, use Apple Shortcuts directly.
+
+Names and icons live in your local catalogue and appear in readable backups. Only plain names are stored. The launcher builds Apple's run and edit links itself. It rejects extra URL parameters and callbacks. Imported HTML never receives permission to create tiles. Existing website validation stays HTTPS-only. A backup containing shortcut tiles requires this version or a newer compatible build. Keep an older backup for older releases.
+
+### Juice Swapper
+
+Open **Juice Swapper** on the top bar (pen icon on small screens) or **My apps → ••• → Juice Swapper**. Pick a penguin, camera image, screenshot or photo. You can also drop or paste an image when the viewer supports it. **Sketch** opens the drawing pad. Tap **Done** before moving a sketch. **Fill** crops a square, **Fit** shows the full picture. Drag or use arrow keys to position it. Pinch or use Zoom, then set an inset, shape and background. Camera and HEIC decoding depend on the viewer. Try a JPEG or PNG under 35 MB if needed.
+
+- **JUICE OS** → select an app → **Swap icon** → **Yes**. **No** leaves the draft open. Closing discards the draft. Only the selected tile changes. Hidden apps stay hidden. Websites retain their badge. Reopen the studio and choose the same app for **Undo swap**. One previous state per app survives a restart and backup. **Forget artwork** or **Clear history** removes the saved images for that app on this device, including the undo copy.
+- **iOS Home** → **Save PNG** to Files → enter an existing shortcut name → **Open in Shortcuts**. For a new app launcher, use **Starting with an app? → New shortcut** and add **Open App**. Go to **Details** → **Add to Home Screen** → tap the icon → **Choose File** → select the PNG → name it → **Add**. This adds a separate shortcut. A web page cannot change another app’s original icon. See [Apple’s shortcut editor link](https://support.apple.com/guide/shortcuts/apda283236d7/ios) and [Home Screen instructions](https://support.apple.com/guide/shortcuts/apd735880972/ios).
+- **Offline files** are generated from the same editor. `docs/JUICE-OS.html` contains the whole launcher and local swaps. `docs/JUICE-Icon-Studio.html` is the export-only edition, with no catalogue or access to app saves. Open either in a viewer that runs JavaScript. The integrated launcher needs IndexedDB to save. Test in an isolated copy before replacing a working installation.
+
+### Data contract
+
+The existing database, store, app IDs, registry, symbols, document keys, Message Desk and manifest scope stay in place. A successful change writes through the same revision-checked transaction as the rest of the catalogue. Only confirmed, flattened 256 × 256 PNG tiles are saved in the optional `config.iconArt` list. An entry holds `id`, `current` and `previous`. A null slot uses the app's underlying symbol and tint. An image change never edits that symbol. Removing an app removes its history. An undo exchanges the two states. Replacing again drops the older history. The 1024 × 1024 export is rendered from the live draft, so save it before closing the editor. Source photos and sketch strokes stay in memory during editing.
+
+The existing `juice-os-v1` backup accepts 1.1 files without artwork. The new reader checks ownership, duplicates, PNG type, dimensions, lengths, checksums and decoding of both slots before it offers to replace any data. Restoring replaces the destination, including its icon history. Keep a pre-upgrade backup privately. A 1.1 client displays its original symbols and cannot manage the new images. Same-origin pages may share storage. Backups are unencrypted. The editor makes no image uploads. Exporting a file to a synced location or sharing it is up to you.
+
+## JUICE GUARD
+
+**Add app** and **My apps → ••• → Install update** check imported code on this device before installation. Folders, drops and Perch use the same approval step. GUARD never fetches a flagged address. The report shows the site without credentials, path or query. A listed capability means code refers to it, even when it is inside a branch that never runs.
+
+Choose **Cancel** if a destination or capability is a surprise. An unflagged result cannot prove safety. When you approve an update, the replacement code can access that app’s existing saves. **Review installed code** lets you inspect a saved version. Older apps and restored backups require a new local approval before opening.
+
+This is an app-level preflight check. It cannot scan iOS, identify all malicious code or guarantee containment. The runner still allows scripts and downloads in an isolated frame. Script may navigate that frame. See [scope, testing and the preview build](GUARD.md).
+
 ## Move an existing setup
 
 - In the original installation use **Settings → Back up to Files**. Open the new installation from its intended Home Screen icon, then use **Settings → Restore**. Restore replaces the destination data. Use a trusted backup. Check your pins and saves before removing any older copy.
 - **Message Desk** opens with four empty slots. Its own **Restore** also reads the original pilot JSON. Approval and pause are local review flags. Nothing sends messages or changes phone automations.
 - **Perch Studio** accepts an existing portable Perch HTML, the portable ZIP or the earlier JUICE-OS.html containing Perch. Tap its tile to install once from Files. Restored collections retain the same app ID. To replace the code later, use the tile’s options.
-- **JUICE J FM**, **JUICE Scanner** and **Card Press** link to their original locations.
+- **JUICE J FM** and **Card Press** link to their original locations.
 
 ## Privacy and updates
 
-The code in this repository and the published site are public. Only generic examples are bundled. Personal drafts, files, photos and Perch exports belong on the device. Imports and backups never need to be committed. Backups are plain JSON, so store them privately.
+The code in this repository and the published site are public. The original Between Beeps recording, artwork and shared type assets are public. No personal care log is included. Personal drafts, files, photos and Perch exports belong on the device. Imports and backups never need to be committed. Backups are plain JSON, so store them privately.
 
 A browser origin can be shared across different paths on the same domain, including other GitHub Pages projects. A separate database name does not isolate a site from other scripts on that origin. Use a dedicated private origin for sensitive work. An unlocked device can expose local data. Removing an installation, clearing site data or storage pressure can erase saves. Safari, Home Screen apps and Folio can have different local stores.
 
@@ -31,7 +72,7 @@ For ChatGPT exports, request a single UTF-8 HTML file, dark styles, inline scrip
 
 ZIP32 packages support stored and deflated files, up to 512 entries and 32 MiB expanded. Prefer a single index.html with simple relative assets. Modules and runtime loading may require a separate host. Review warnings before installing.
 
-Ordinary imports require no build. For a new permanent shortcut, add a stable ID, name, HTTPS URL, icon and tint to assets/apps.json with kind link. Keep registry IDs stable across versions. App source and saves use separate keys in IndexedDB. Message Desk uses juice.os.github.desk.v2. Never put local exports in the registry.
+Ordinary imports require no build. For additional bundled apps use a unique ID and kind suite, put the static entry under docs/apps/ID/index.html and run the release tests. Bundled apps are trusted same-origin code. Never promote imported HTML to this list automatically. For a new permanent shortcut, add a stable ID, name, HTTPS URL, icon and tint to assets/apps.json with kind link. Keep registry IDs stable across versions. App source and saves use separate keys in IndexedDB. Message Desk uses juice.os.github.desk.v2. Never put local exports in the registry.
 
 ## Release
 

@@ -1,0 +1,45 @@
+#motionbar,#cc-nav{padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;margin-top:10px;gap:10px}
+#motionbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+#motionbar label{font-weight:560;font-size:14px;margin-left:4px;gap:7px;color:var(--pale)}
+#motionbar label svg{color:var(--lime)}
+#motion{font-size:15px;width:100%;font-weight:550}
+#save-clip,#mu-clip{color:var(--lime);background:#252e1c;border-color:#52663a}
+#cc-nav select{flex:1;width:0;color:#e9ebf7;font-size:14px}
+#cc-nav button{padding-inline:8px}
+#cc-prev,#cc-next{min-width:39px;font-size:23px}
+.cc-actions{gap:6px;font-size:13px;margin:3px -1px 0}
+.cc-actions label{display:flex;align-items:center;gap:7px;cursor:pointer}
+.cc-actions button{font-size:13px;padding:0;min-height:36px}
+.cc-actions+.takeactions{margin-top:6px}
+#cc-timing{border-block:1px solid var(--line);padding:5px 0 12px;margin:12px 0}
+#cc-timing .flex{flex-wrap:wrap;gap:6px}
+#cc-timing .time-inputs{margin-top:0}
+#cc-timing button{font-size:13px;padding-inline:9px}
+#cc-name{font-size:14px}
+#subline{position:absolute;bottom:2%;left:50%;translate:-50% 0;max-width:94%;width:max-content;text-align:center;text-shadow:0 1px 5px #000;background:#06070dea;border:1px solid #ffffff21;color:#fff;padding:.2em .63em;border-radius:.5em;font-size:clamp(14px,1.65vw,26px);font-weight:600;line-height:1.28;overflow-wrap:anywhere;white-space:pre-wrap;pointer-events:none}
+#work.has-cc #art{height:81%;top:1%}
+#art.in-gap>svg{visibility:hidden}
+#art{background-repeat:no-repeat;background-size:contain;background-position:center}
+#source{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#clock{white-space:nowrap}
+#phrase.multiline{height:120px;font-size:17px;line-height:1.35}
+#cc-show{min-height:17px}
+#cc-list:focus-visible,#motion:focus-visible{outline:2px solid var(--lime)}
+#desk[data-page=message] #save-clip{display:none}
+#desk[data-page=message] #motionbar{grid-template-columns:auto 1fr}
+#cc-list option{color:#eee}
+#cc-file{display:none}
+body.zoom #cc-nav{display:none}
+@media(max-width:940px){#motionbar{grid-template-columns:minmax(0,1fr) auto;gap:7px}#motionbar label{display:none}#save-clip{font-size:13px;padding:0 10px}#cc-nav{gap:5px}#cc-nav button{font-size:13px;padding-inline:4px}#cc-nav #cc-next,#cc-nav #cc-prev{font-size:21px;min-width:31px}}
+@media(max-width:740px){#motionbar,#cc-nav{padding:7px 9px;margin-top:7px;border-radius:13px}#subline{font-size:13px}#motion{font-size:14px}}
+@media(max-height:530px){body.zoom #motionbar{display:none}}
+.backlayer{margin:3px 0 5px;display:flex;align-items:center;gap:12px;font-size:14px}
+.backlayer select{flex:1}
+#work{container-type:size}
+#assembly,#matte,#sound-stage{position:absolute;inset:0;width:100%;height:100%;margin:auto}
+#matte{background-position:center;background-repeat:no-repeat;background-size:contain}
+#work.layered #assembly{height:min(100cqw,100cqh);width:min(100cqw,100cqh);overflow:hidden}
+#work.layered #matte{opacity:.33;mix-blend-mode:screen}
+#work.layered #art{width:73%;height:58%;inset:0;margin:auto}
+#work.layered.has-cc #art{bottom:8%}
+#work.layered #subline{bottom:max(3%,calc((100cqh - 100cqw)/2 + 3%))}

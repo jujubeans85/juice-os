@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0c10">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Draw with your voice or a song, animate your handwriting and take a design from screen to wall.">
+<title>Juice Brush</title>
+
+<link rel="icon" type="image/svg+xml" href="identity/icon.svg">
+<link rel="apple-touch-icon" href="identity/icon-180.png">
+<link rel="stylesheet" href="brush/studio.css?v=2">
+<link rel="stylesheet" href="brush/sketch.css?v=2">
+<link rel="stylesheet" href="brush/wall.css?v=2">
+<link rel="stylesheet" href="brush/send.css?v=2">
+<script defer src="data/adam-hand-v1.b9cc17b0a0b3.js?v=2"></script>
+<script defer src="data/adam-hand-capture03.b28f4d48280e.js?v=2"></script>
+<script defer src="composition.js?v=2"></script>
+<script defer src="backgrounds.js?v=2"></script>
+<script defer src="brush/silver.js?v=2"></script>
+<script defer src="brush/ink.js?v=film2"></script>
+<script defer src="brush/phrases.js?v=2"></script>
+<script defer src="brush/sound.js?v=film2"></script>
+<script defer src="brush/sample.js?v=2"></script>
+<script defer src="brush/recorder.js?v=film2"></script>
+<script defer src="brush/hand.js?v=2"></script>
+<script defer src="brush/motion.js?v=film2"></script>
+<script defer src="brush/sketch.js?v=2"></script>
+<script defer src="brush/wall.js?v=2"></script>
+<script defer src="brush/send.js?v=film2"></script>
+<script defer src="brush/portable.js?v=film2"></script>
+<link rel="stylesheet" href="brush/lyrics.css?v=film2">
+<script defer src="brush/captions.js?v=film2"></script>
+<script defer src="brush/clip.js?v=film2"></script>
+<script defer src="brush/playback.js?v=film2"></script>
+<script defer src="brush/music-analysis.js?v=film2"></script>
+<script defer src="brush/music-demo.js?v=film2"></script>
+<script defer src="brush/music-art.js?v=film2"></script>
+<script defer src="brush/music.js?v=film2"></script>
+<script defer src="brush/app.js?v=film2"></script>
+<link rel="stylesheet" href="brush/music.css?v=film2">
+</head>
+<body>
+<header class="top">
+ <div class="wrap topbar">
+ <a class="brand" href="#studio" aria-label="Juice Brush studio"><svg viewBox="0 0 44 36" stroke="currentColor" fill="none" stroke-width="4" stroke-linecap="round"><path d="M3 19v2M9 13v13M15 6v25M21 12v10M27 3v29M33 10v16M39 14v5"/></svg><span>Juice Brush</span></a>
+ <nav class="vb-nav" aria-label="Workspaces">
+  <button data-tab="studio" aria-pressed="true"><svg><use href="#i-play"/></svg>Studio</button>
+  <button data-tab="music"><svg viewBox="0 0 24 24"><path d="M9 16V5l12-2v13M9 9l12-2M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM21 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z"/></svg>Music</button>
+  <button data-tab="sketch"><svg><use href="#i-pen"/></svg>Sketches</button>
+  <button data-tab="message"><svg><use href="#i-send"/></svg>Message</button>
+  <button data-tab="wall"><svg><use href="#i-wall"/></svg>Mural</button>
+ </nav>
+ <div class="top-actions"><button class="vb-quiet" id="more" title="Tools and help" aria-label="More tools"><svg><use href="#i-tools"/></svg></button><button class="vb-cta" id="save"><svg><use href="#i-save"/></svg>Save art</button></div>
+ </div>
+</header>
+<main class="wrap">
+<div id="loading"><img src="brush/example.svg" alt="JUICE J in Crossfire"><p id="load-note">Open this page in a browser with JavaScript enabled to play, edit and export.</p></div>
+<div id="desk" hidden>
+ <section id="canvas-column">
+ <div class="poster" id="poster">
+  <div class="poster-head"><span class="micro" id="poster-title">Crossfire</span>
+  <button class="vb-quiet" id="remix"><svg><use href="#i-mix"/></svg>Remix</button>
+  <button class="vb-quiet" id="expand" aria-label="Expand artwork" aria-pressed="false"><svg><use href="#i-expand"/></svg></button></div>
+  <div id="boards"><div id="plain" hidden><span>Original</span><img id="base" alt="Without voice effects"></div><div id="work"><span id="withvoice" hidden>Voice</span><div id="assembly"><canvas aria-hidden="true" width="1" height="1" id="sound-stage" hidden></canvas><div id="matte" hidden></div><div id="art"></div></div><div id="subline" hidden dir="auto"></div></div></div>
+  <div class="poster-foot"><div class="seg" id="viewgroup" role="group" aria-label="Artwork layers"><button data-view="art" aria-pressed="true">Artwork</button><button data-view="joins">Joins</button><button data-view="light">Highlights</button></div>
+  <button class="vb-quiet" id="compare" aria-pressed="false"><svg><use href="#i-compare"/></svg><span>Compare</span></button></div>
+ </div>
+ <div class="soundbox">
+ <button id="play" class="roundplay" aria-label="Play animation"><svg viewBox="0 0 24 24"><path id="playpath" d="M6 4v16l14-8Z"/></svg></button>
+ <div class="track"><div class="flex spread"><strong id="source">Voice</strong><time id="clock"></time></div><div class="seekbox"><canvas id="wave"></canvas><div id="needle"></div><input type="range" id="seek" min="0" max="10" step=".001" value="0" aria-label="Scrub through animation"></div></div>
+ <div class="player-tools"><button class="vb-quiet" id="loop" aria-label="Loop animation" aria-pressed="false"><svg><use href="#i-repeat"/></svg></button><button class="vb-quiet" id="timing" title="Edit timing" aria-label="Edit timing" aria-pressed="false"><svg><use href="#i-time"/></svg></button></div>
+ </div>
+ <div id="motionbar">
+  <label class="flex" for="motion"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 7h5M2 12h3M2 17h5M10 4l12 8-12 8z"/></svg>Animation</label>
+  <select id="motion"></select>
+  <button id="save-clip"><svg><use href="#i-send"/></svg>Save / share clip</button>
+ </div>
+ <div id="cc-nav" class="flex" hidden>
+  <button id="cc-prev" aria-label="Previous subtitle">‹</button><select id="cc-list" aria-label="Jump to subtitle"></select><button id="cc-next" aria-label="Next subtitle">›</button>
+  <button id="cc-edit" class="vb-quiet accent">Timing</button>
+ </div>
+ <div id="timingpanel" class="vb-box" hidden>
+ <div class="flex spread"><h2>Timing</h2><button id="reset-time" class="vb-quiet">Reset timing</button></div>
+ <div class="time-inputs"><label>Start, s<input id="cut-in" type="number" step=".01" min="0"></label><label>End, s<input id="cut-out" type="number" step=".01"></label><button id="trim">Trim take</button></div>
+ <div id="cc-timing">
+  <div class="flex spread"><strong id="cc-name">Subtitle</strong><button class="vb-quiet accent" id="cc-srt">Save SRT</button></div>
+  <div class="time-inputs"><label>Line in, s<input id="cc-in" type="number" min="0" step=".01"></label><label>Line out, s<input id="cc-out" type="number" min="0" step=".01"></label><button id="cc-set">Apply</button></div>
+  <div class="flex"><button id="cc-mark">Start here</button><button id="cc-finish">End here</button><button id="cc-auto" class="vb-quiet">Auto time</button></div>
+ </div>
+ <p class="help" id="timinghelp">Scrub to the start of a word, then tap its name. You can adjust the seconds directly.</p>
+ <div id="cues"></div>
+ </div>
+ </section>
+ <section class="vb-box panel" id="studio-panel">
+  <div class="flex spread cap"><label class="micro" for="phrase">Words &amp; subtitles</label><button id="undo" class="vb-quiet" hidden>Undo</button><button class="vb-quiet" id="erase">Clear</button></div>
+  <textarea id="phrase" rows="2" maxlength="30000" placeholder="Paste lyrics or type a line…" autocapitalize="sentences" spellcheck="false" autocorrect="off" aria-describedby="limit">JUICE J</textarea>
+  <div class="flex spread help"><span id="limit">New line = new cue</span><output id="count">7 / 30,000</output></div>
+  <div class="flex spread cc-actions">
+   <label><input id="cc-show" type="checkbox"> Show subtitles</label>
+   <button class="vb-quiet accent" id="cc-load">Import lyrics</button>
+   <input id="cc-file" type="file" accept=".srt,.vtt,.txt,text/plain,text/vtt,application/x-subrip" hidden>
+  </div>
+  <div class="takeactions"><button id="record" aria-pressed="false"><svg><use href="#i-mic"/></svg><span>Record</span></button><button id="import"><svg><use href="#i-upload"/></svg>Import audio</button><input type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.flac" id="file" hidden></div>
+  <div class="flex spread optionsline"><label><input id="dictate" type="checkbox">Use spoken words</label><button id="clear-audio" class="vb-quiet">Clear audio</button></div>
+  <p id="privacy" class="help" hidden>Dictation may send voice to your browser’s speech service. Leave it off for local capture.</p>
+  <p id="status" role="status">Record or import up to 10 min. Paste lyrics or load a TXT, SRT or VTT file.</p>
+  <div class="flex spread cap style-heading"><label for="font-choice" class="micro">Lettering</label><button class="vb-quiet accent" id="browse">All styles <svg><use href="#i-next"/></svg></button></div>
+  <div id="font-strip" class="fonttiles"></div>
+  <div class="fontline">
+   <select id="font-choice" aria-label="Selected font">
+    <optgroup label="Connected"><option value="blast">Crossfire</option><option value="loop">Slipstream</option><option value="fold">Scaffold</option><option value="melt">Heartwire</option></optgroup>
+    <optgroup label="Your hand"><option value="mine">My sketches</option><option value="chisel">Orange chisel</option><option value="hand">Original captures</option></optgroup>
+    <optgroup label="Silver"><option value="original">Original silver</option><option value="gothic">Bold Gothic</option><option value="cursive">Cursive</option><option value="street">Geometric Street Art</option><option value="bubbly">Bubbly</option></optgroup>
+   </select>
+   <label class="inkcontrol" hidden>Ink<input type="color" id="ink" value="#ff992a"></label>
+  </div>
+  <div class="backlayer" id="layer-controls" hidden><label for="music-layer">Music layer</label>
+   <select id="music-layer"><option value="off">Off</option><option value="ring">Note circle</option><option value="helix">Double helix</option><option value="sky">Constellation</option></select></div>
+  <p id="coverage" hidden class="help"></p>
+  <div class="sliderline" id="joining"><label for="lock">Interlock</label><input id="lock" type="range" min="0" max="100" value="82"><output id="locknum">82%</output></div>
+  <div class="sliderline"><label for="amount">Voice</label><input id="amount" type="range" min="0" max="130" value="70"><output id="amountnum">70%</output></div>
+  <details class="setting"><summary>Voice effects</summary>
+   <div id="routes"><button aria-pressed="true"><b>Volume</b>Weight</button><button aria-pressed="true"><b>Pitch</b>Height</button><button aria-pressed="true"><b>Rhythm</b>Spacing</button><button aria-pressed="true"><b>Pauses</b>Gaps</button><button aria-pressed="true"><b>Emphasis</b>Light &amp; tilt</button></div>
+   <p class="help" id="analysis"></p>
+  </details>
+  <details class="setting" id="paper"><summary>Backgrounds</summary>
+    <div class="flex slots"><button id="backgroundPrev" aria-label="Previous background">‹</button><select id="backgroundSlot" aria-label="Choose a background"><option value="-1">Studio background</option><option value="0">1 · Empty</option><option value="1">2 · Empty</option><option value="2">3 · Empty</option><option value="3">4 · Empty</option><option value="4">5 · Empty</option><option value="5">6 · Empty</option></select><button id="backgroundNext" aria-label="Next background">›</button></div>
+    <div class="flex backtools"><select id="backgroundFit" aria-label="Image fit"><option value="cover">Fill</option><option value="contain">Fit</option></select><label>Dim<input id="backgroundWash" type="range" min="0" max="100" value="25"></label></div>
+    <div class="flex"><button id="backgroundAdd">Add or replace</button><button id="backgroundRemove">Clear slot</button></div><input id="backgroundFile" type="file" accept="image/*" hidden><p id="backgroundStatus" class="help">These six slots also work in the classic composer.</p>
+  </details>
+ </section>
+ <section id="music-panel" aria-label="Music to letter art" hidden>
+  <div id="mu-stage">
+   <div id="mu-picture">
+    <canvas id="mu-art" width="1080" height="1080" role="img" aria-label="Handwritten note circle" hidden></canvas>
+    <div id="mu-wait" aria-live="polite">Preparing your music…</div>
+    <button id="mu-expand" class="vb-quiet" aria-label="Expand music artwork" aria-pressed="false"><svg><use href="#i-expand"/></svg></button>
+   </div>
+   <div id="mu-bar">
+    <div class="flex spread"><strong id="mu-name">Music</strong><output id="mu-count"></output></div>
+    <div class="flex">
+     <button id="mu-prev" title="Previous mark" aria-label="Previous mark"><svg viewBox="0 0 24 24"><path d="M5 5v14m14 0L8 12l11-7z"/></svg></button>
+     <audio controls id="mu-audio" preload="auto" playsinline aria-label="Music playback"></audio>
+     <button id="mu-next" title="Next mark" aria-label="Next mark"><svg viewBox="0 0 24 24"><path d="M19 5v14M5 5l11 7-11 7z"/></svg></button>
+    </div>
+   </div>
+  </div>
+  <div class="vb-box" id="mu-settings">
+   <div class="flex spread"><h2>Music</h2><button class="vb-quiet accent" id="mu-demo">Load demo</button></div>
+   <button id="mu-import" class="vb-cta"><svg><use href="#i-upload"/></svg>Choose a track</button>
+   <input type="file" id="mu-file" accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg" hidden>
+   <p id="mu-status" class="help" role="status">Choose audio to draw with pitch and rhythm.</p>
+   <p class="help">Up to 10 minutes · 80 MB. Music stays on this device. No speech recognition.</p>
+   <div class="mu-group">
+    <span class="micro">Composition</span>
+    <div class="seg" role="group" aria-label="Music composition">
+     <button data-music="notes" aria-pressed="true">Notes</button>
+     <button data-music="weave" aria-pressed="false">Weave</button>
+     <button data-music="song" aria-pressed="false">Title</button>
+    </div>
+    <textarea rows="3" maxlength="30000" id="mu-title" placeholder="Title or lyrics, one line per cue" aria-label="Track lettering or lyrics" hidden></textarea>
+    <label for="mu-font" class="micro">Lettering</label>
+    <select id="mu-font"></select>
+    <label for="mu-motion" class="micro">Animation</label>
+    <select id="mu-motion"><option value="ring">Note circle</option><option value="helix">Double helix</option><option value="sky">Constellation</option></select>
+    <p id="mu-hint" class="help"></p>
+   </div>
+   <div class="mu-group">
+    <div class="flex spread"><span class="micro">Playhead</span><output id="mu-note"></output></div>
+    <button id="mu-play" class="mu-play"><svg><use href="#i-play"/></svg><span>Play music</span></button>
+    <button id="mu-clip"><svg><use href="#i-send"/></svg>Save / share clip</button>
+    <div class="mu-transfers"><button id="mu-studio">Full track to Studio</button><button id="mu-passage">12s to Studio</button></div>
+    <p class="help">Send the whole song or a passage to Studio for word timing and subtitles. Undo restores the last take.</p>
+   </div>
+  </div>
+ </section>
+ <section class="vb-box panel" id="sketch-panel" hidden><div class="sketch" id="sk-lab">
+  <div class="sk-bar sk-intro">
+    <div><h2>Your sketches</h2><p>Crop a letter or a join from a photo or a sheet. Keep every version.</p></div>
+    <button type="button" class="sk-major" id="sk-add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>Add sketches</button>
+    <input type="file" hidden multiple accept="image/png,image/jpeg,image/webp,image/heic,image/heif,image/avif,.heic,.heif" id="sk-files">
+  </div>
+  <p id="sk-state" role="status" aria-live="polite"></p>
+  <button type="button" class="sk-drop" id="sk-empty">
+    <svg viewBox="0 0 80 68" aria-hidden="true"><g fill="#191a24" stroke="#717481" stroke-linejoin="round" stroke-width="1.6"><rect x="13" y="11" width="47" height="48" rx="6" transform="rotate(-13,37,35)"/><rect x="23" y="9" width="47" height="48" rx="6" transform="rotate(10,46,33)" stroke="#c4c7d6"/></g><path d="m32 42 17-22 6 25m-21-9 24-2m-15-7 3-5m5 1 2 9" stroke="currentColor" stroke-width="2.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg>
+    <strong>Choose photos or drop them here</strong><span>One letter, a whole alphabet or several sketches at once</span>
+  </button>
+  <div id="sk-work" hidden>
+    <div id="sk-sources" class="sk-strip" role="group" aria-label="Original sketches"></div>
+    <div class="sk-columns">
+      <div class="sk-panel">
+        <div class="sk-bar sk-caption"><strong id="sk-name"></strong><button type="button" id="sk-remove" class="sk-plain">Remove</button></div>
+        <div id="sk-viewport">
+          <div id="sk-surface" tabindex="0" role="group" aria-label="Draw a rectangle around a letter. Arrow keys move it, shift and arrows resize it.">
+            <canvas id="sk-sheet"></canvas>
+            <div id="sk-box"><i data-knob="nw"></i><i data-knob="ne"></i><i data-knob="se"></i><i data-knob="sw"></i></div>
+          </div>
+        </div>
+        <p>Drag across a letter. Pull corners to resize or drag inside to move.</p>
+        <div class="sk-tools">
+          <button type="button" id="sk-reset">Full image</button>
+          <button type="button" id="sk-turn" title="Rotate clockwise"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v6h-6m6-1a8 8 0 1 0-3 9"/></svg>Rotate</button>
+          <button type="button" id="sk-grid" aria-pressed="false">Sheet grid</button>
+        </div>
+        <div id="sk-cell" hidden>
+          <div class="sk-row">
+            <label>Across <select id="sk-cols" aria-label="Letters across"></select></label>
+            <label>Down <select id="sk-rows" aria-label="Letters down"></select></label>
+          </div>
+          <div class="sk-bar"><button type="button" id="sk-prev">Previous</button><span id="sk-index"></span><button type="button" id="sk-next">Next</button></div>
+          <p>Start with an evenly spaced sheet. Each save steps to the next cell.</p>
+          <button type="button" id="sk-batch">Review full sheet</button>
+        </div>
+      </div>
+      <div class="sk-panel sk-editor">
+        <div class="sk-bar"><strong>Ink preview</strong><span id="sk-size"></span></div>
+        <div class="sk-preview"><img id="sk-ink" alt="Your cropped ink" hidden><span id="sk-blank">Choose a crop</span></div>
+        <label class="sk-mode">Extract
+          <select id="sk-mode">
+            <option value="dark">Dark ink → silver</option>
+            <option value="light">Light ink → silver</option>
+            <option value="paper">Remove light paper</option>
+            <option value="night">Remove dark background</option>
+            <option value="raw">Keep original colours</option>
+          </select>
+        </label>
+        <label class="sk-mode" id="sk-clean-label">Cleanup <input id="sk-clean" type="range" min="0" max="95" value="13"><output id="sk-pct" for="sk-clean">13%</output></label>
+        <label class="sk-join-option"><input type="checkbox" id="sk-joined"> Joined letters</label>
+        <div class="sk-row sk-bind">
+          <label id="sk-single-label">Letter <select id="sk-target" aria-label="Assign crop to"></select></label>
+          <label id="sk-word-label" hidden><input type="text" id="sk-word" aria-label="Joined letters, 2–12 letters or digits" placeholder="LOV" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+          <button type="button" class="sk-major" id="sk-assign">Save A</button>
+        </div>
+        <p id="sk-guide"></p>
+      </div>
+    </div>
+  </div>
+  <div class="sk-bar sk-title">
+    <div><h3>My letters <span id="sk-count"></span></h3><p id="sk-needed"></p></div>
+    <button type="button" id="sk-use" class="sk-major" disabled>Use my letters</button>
+  </div>
+  <div id="sk-bank" role="group" aria-label="Choose a letter"></div>
+  <div id="sk-connected" hidden>
+    <strong>Joined letters</strong>
+    <div id="sk-joins" class="sk-strip" role="group" aria-label="Choose a joined sketch"></div>
+  </div>
+  <div id="sk-saved" hidden>
+    <div class="sk-bar"><strong id="sk-choice"></strong><button type="button" class="sk-plain" id="sk-delete">Delete version</button></div>
+    <div class="sk-strip" id="sk-versions" role="group" aria-label="Choose a version"></div>
+    <button type="button" id="sk-edit">Open source crop</button>
+  </div>
+  <details class="sk-archive" open>
+    <summary>Sketch backups</summary>
+    <p id="sk-storage" role="status">Checking local storage…</p>
+    <p>Backups include full original photos and their metadata. Keep them private. Restore merges your letters and keeps existing choices.</p>
+    <div class="sk-tools">
+      <button type="button" id="sk-backup">Back up all</button>
+      <button type="button" id="sk-single">Back up this sheet</button>
+      <button type="button" id="sk-load">Restore</button>
+      <input type="file" id="sk-import" hidden multiple accept=".json,application/json">
+    </div>
+  </details>
+  <dialog id="sk-review">
+    <div class="sk-bar"><h3>Review sheet</h3><button id="sk-back" type="button">Cancel</button></div>
+    <p>Read across each row from the first cell. Edit the order below. Use a dash for empty cells or tap a crop to skip it.</p>
+    <label id="sk-order-label">Order <input id="sk-order" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" maxlength="144" aria-label="Letters in grid order"></label>
+    <div id="sk-contact" role="group" aria-label="Letters to save"></div>
+    <p id="sk-summary" role="status"></p>
+    <button class="sk-major" id="sk-apply" type="button">Use selected letters</button>
+  </dialog>
+  <dialog id="sk-dialog">
+    <h3 id="sk-question"></h3><p id="sk-warning"></p>
+    <div class="sk-row"><button type="button" id="sk-cancel">Cancel</button><button type="button" id="sk-confirm">Delete</button></div>
+  </dialog>
+</div>
+</section>
+ <section class="vb-box panel" id="message-panel" hidden><div class="dispatch">
+  <div class="ds-names">
+    <label>To<input id="ds-to" type="text" autocomplete="off" maxlength="36" placeholder="Recipient’s name"></label>
+    <label>From<input id="ds-from" type="text" autocomplete="off" maxlength="36" placeholder="Your sign-off"></label>
+  </div>
+  <label>Note<input id="ds-line" type="text" autocomplete="off" maxlength="140" placeholder="Add a line under the artwork"></label>
+  <div class="ds-row">
+    <label class="ds-voice"><input type="checkbox" id="ds-sound" checked> Include recording</label>
+    <span id="ds-length"></span>
+  </div>
+  <p id="ds-privacy"></p>
+  <div class="ds-buttons">
+    <button type="button" class="ds-accent" id="ds-card">Make card</button>
+    <button type="button" id="ds-clip">Make video</button>
+    <button type="button" hidden id="ds-cancel">Cancel</button>
+  </div>
+  <p id="ds-status" role="status" aria-live="polite"></p>
+  <dialog id="ds-preview" aria-labelledby="ds-title">
+    <div class="ds-row"><h3 id="ds-title">Preview</h3><button id="ds-close" type="button" aria-label="Close preview">Close</button></div>
+    <div id="ds-content"></div>
+    <div class="ds-buttons">
+      <button id="ds-save" type="button" class="ds-accent">Save file</button>
+      <button id="ds-share" type="button" hidden>Share</button>
+    </div>
+    <p id="ds-info" role="status"></p>
+  </dialog>
+</div>
+</section>
+ <section class="vb-box panel" id="wall-panel" hidden><div class="wall">
+  <div class="w-header">
+    <h2>Wall blueprint</h2>
+    <button type="button" id="wb-guide" disabled>Scale check PDF</button>
+  </div>
+  <p>Set either side of the full layout, including margins. The other side scales with it.</p>
+  <div class="w-layout">
+    <div class="w-settings">
+      <label>Width, cm<input id="wb-width" type="number" min="1" step="any" value="100" inputmode="decimal"></label>
+      <label>Height, cm<input id="wb-height" type="number" min="1" step="any" inputmode="decimal"></label>
+      <label>Paper<select id="wb-stock"><option>A4</option><option>A3</option></select></label>
+      <label>Overlap<select id="wb-overlap"><option value="10">10 mm</option><option value="15" selected>15 mm</option><option value="20">20 mm</option><option value="25">25 mm</option></select></label>
+      <label>Orientation<select id="wb-facing"><option value="auto">Fewest sheets</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
+      <label>Trace layer<select id="wb-pass">
+        <option value="complete">Combined trace</option>
+        <option value="outline">Outer shape</option>
+        <option value="paint">Colour edges</option>
+        <option value="joins">Joins</option>
+        <option value="light">Highlights</option>
+        <option value="stack">Separate layers</option>
+      </select></label>
+    </div>
+    <div class="w-layoutmap">
+      <div class="w-reference">
+        <strong id="wb-title"></strong>
+        <button type="button" id="wb-toggle" aria-pressed="false" disabled>Colour reference</button>
+      </div>
+      <canvas id="wb-map" aria-label="Numbered sheet layout"></canvas>
+      <img id="wb-proof" hidden alt="Colour reference for painting">
+      <div class="w-meta"><strong id="wb-count"></strong><span id="wb-grid"></span></div>
+    </div>
+  </div>
+  <div class="w-export">
+    <p role="status" id="wb-status"></p>
+    <button id="wb-save" type="button" disabled>Save blueprint PDF</button>
+  </div>
+  <details>
+    <summary>From paper to wall</summary>
+    <ol>
+      <li><strong>Check scale first.</strong> Print the guide on the chosen paper at actual size, 100%. Switch off Fit to page. Measure both 100 mm bars. If either is off, change the print settings before printing the rest.</li>
+      <li><strong>Set the origin.</strong> Mark the top left of the full layout and a level top edge on the wall. The measured rectangle includes the clear space around the design.</li>
+      <li><strong>Assemble each layer.</strong> Start at R01 C01. Trim the blank margins to the dotted frame, then match both + marks in each overlap. Tape the sheets together without stretching. Keep the same wall marks for each layer.</li>
+      <li><strong>Transfer.</strong> Slip transfer paper behind the template, coated side facing the wall. Trace only the artwork. Lift one corner to check before removing the template.</li>
+      <li><strong>Paint.</strong> Block in the outer shape and shadows. Add the colour edges, resolve the over-and-under joins, then place the broken highlights last. Leave the gaps open.</li>
+    </ol>
+  </details>
+</div>
+</section>
+</div>
+<footer><span>JUICE BRUSH 3</span><button class="vb-quiet" id="demo">Load demo</button><a href="classic.html" id="classic">Classic composer ↗</a></footer>
+</main>
+<dialog id="library"><div class="flex spread"><h2>Lettering styles</h2><button class="vb-quiet" data-close>Close</button></div><div id="stylegrid"></div></dialog>
+<dialog id="saveart"><div class="flex spread"><h2>Save artwork</h2><button data-close class="vb-quiet">Close</button></div><img id="proof" alt="Finished artwork"><label class="flex"><input type="checkbox" id="transparent">Transparent background</label><p id="save-note" class="help"></p><div class="flex saveactions"><a id="png" class="vb-cta" hidden>Save PNG</a><a id="svg">Save SVG</a></div></dialog>
+<dialog id="tools"><div class="flex spread"><h2>Tools &amp; help</h2><button data-close class="vb-quiet">Close</button></div>
+<p><b>Studio</b> · Choose a style and press play. Type your words or enable spoken words before recording. To dictate into existing text, select what to replace. A second take replaces the audio. Undo restores the previous take.</p>
+<p><b>Lyrics</b> · Load audio, then paste words with a new line for each cue. Long lines split automatically. Plain text gets estimated timing. Import SRT or VTT to keep exact times. Show subtitles adds the original words to playback and video. This also preserves characters your font skips.</p>
+<p><b>Animation</b> · Trace writes the strokes. The other styles move the lettering throughout each line. Music layer adds a second animation behind the words. Choose Off for the lettering alone. Save / share clip exports all or part of the animation with optional sound. Keep the app in the foreground. Save art and Mural use the current line.</p>
+<p><b>Timing</b> · Use the sliders icon by the waveform to trim a lead-in or move a word. Timing and pitch are estimated. Set the first word’s start manually if needed.</p>
+<p><b>Sketches</b> · Save a single letter or a whole join like LOV. Longest matches take priority. Keep alternate versions of each. Export your sketch backup before clearing browser data or changing devices.</p>
+<p><b>Message</b> · Review the recipient version before sharing. Selected ink and backgrounds travel with the design. Only include sound when you want the recipient to hear it.</p>
+<p><b>Privacy</b> · Audio stays in memory until you clear it or close the page. Your text and font settings save in this browser. Dictation uses the browser’s speech service. Imported audio does not transcribe itself.</p>
+<div class="morelinks"><button id="portable" class="vb-cta">Save offline app</button><a href="templates/FONT_JUICE_Handwriting_Template.pdf" target="_blank" rel="noopener">Handwriting sheet ↗</a><a href="classic.html">Classic composer ↗</a></div>
+<p class="help">The offline copy starts clean. Export and import your sketches separately. No saved text, backgrounds or recordings are included.</p>
+</dialog>
+<div id="toast" class="vb-toast" role="status" hidden></div>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><defs><symbol id="i-play" viewBox="0 0 24 24"><path d="M3 14v-4M7 18V6M11 21V3M15 16V8M19 19V5M23 14v-4"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="m5 15 12-12 4 4-12 12-6 2z M14 6l4 4"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M3 10 21 3l-7 18-3-8zM21 3 11 13"/></symbol><symbol id="i-wall" viewBox="0 0 24 24"><path d="M3 3h18v18H3ZM3 9h18M9 3v6m6 0v6M3 15h18M9 15v6"/></symbol><symbol id="i-tools" viewBox="0 0 24 24"><path d="M4 12h1m6 0h1m6 0h1"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v6h16v-6"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V3M7 8l5-5 5 5M3 14v6h18v-6"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><path d="M9 6a3 3 0 016 0v6a3 3 0 01-6 0zM5 11v1a7 7 0 0014 0v-1m-7 8v3"/></symbol><symbol id="i-repeat" viewBox="0 0 24 24"><path d="m16 2 4 4-4 4M4 12V9q0-3 3-3h13M8 22l-4-4 4-4m12-2v3q0 3-3 3H4"/></symbol><symbol id="i-time" viewBox="0 0 24 24"><path d="M3 6h11m4 0h3m-6-3v6M3 17h3m4 0h11m-13-3v6"/></symbol><symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></symbol><symbol id="i-mix" viewBox="0 0 24 24"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-4m4-5q2-3 4-3h3m-3-3 3 3-3 3"/></symbol><symbol id="i-compare" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM12 4v16"/></symbol><symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol></defs></svg>
+</body></html>

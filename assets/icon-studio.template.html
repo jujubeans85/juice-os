@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#16131f">
+<title>JUICE SWAPPER · PNG edition</title>
+<style>
+/*__FONTS__*/
+:root{--sans:Space,system-ui;--display:Barlow,sans-serif;--mono:DM,monospace;color-scheme:dark;color:white;background:#100e15;font:1rem/1.45 var(--sans)}
+*{box-sizing:border-box}body,h2,p{margin:0}[hidden]{display:none!important}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.45}
+main{margin:auto;max-width:480px;padding:15vh 22px;text-align:center}
+main h1{font:italic 700 2.8rem/1 var(--display);color:#c5ff42}main p{color:#e7dcf8;margin-bottom:24px}
+main button{border:0;border-radius:14px;background:#c5ff42;color:#151522;font-weight:bold;padding:15px 26px}
+</style>
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<main><h1>JUICE SWAPPER</h1>
+<p>This offline edition makes PNGs for Shortcuts. For instant swaps and undo, open Juice Swapper inside JUICE OS.</p>
+<button id="start">Make an icon</button></main>
+<script src="icons.js"></script>
+<script src="penguins.js"></script>
+<script src="pins.js"></script>
+<script src="studio.js"></script>
+<script>
+document.getElementById('start').onclick=()=>window.JuiceStudio.open();
+window.JuiceStudio.open();
+</script>
+</body>
+</html>
