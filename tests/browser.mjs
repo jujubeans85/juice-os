@@ -40,6 +40,27 @@ async function browserTest(){
  try{
   app.src='/juice-os/';
   await waitFor('Offline ready',()=>el('offlabel')?.textContent==='Offline ready',35);
+  await shell().fonts.ready;
+  const issues=[];
+  for(const [w,h] of [[1366,1024],[1024,1366],[1180,820],[820,1180],[768,1024],[390,844],[375,667],[320,568],[844,390],[667,375]]){
+   app.width=w;app.height=h;
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+   const rect=e=>e.getBoundingClientRect();
+   const dock=el('dock'),tiles=Array.from(dock.children);
+   const bad=[];
+   if(tiles.length!==12)bad.push('count');
+   if(dock.scrollHeight>dock.clientHeight+2)bad.push('dock '+dock.scrollHeight+'/'+dock.clientHeight);
+   if(rect(el('clock')).bottom>rect(dock).top)bad.push('clock');
+   if(rect(el('top').querySelector('.tools')).right>w)bad.push('toolbar');
+   for(const t of tiles){
+    const label=t.lastElementChild;
+    if(label.scrollHeight>label.clientHeight+2||rect(t).left<0||rect(t).right>w)bad.push(label.textContent);
+   }
+   if(bad.length)issues.push(w+'x'+h+' '+bad.join(', '));
+  }
+  if(issues.length)throw Error('Layout: '+issues.join(' / '));
+  steps.push('10 tablet and phone layouts');
+  app.width=1024;app.height=792;
   // The test server stops serving all application files for the rest of this run.
   await fetch('/disconnect',{method:'POST'});
   const old=shell();

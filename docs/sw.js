@@ -1,7 +1,7 @@
 'use strict';
 
 // The revision and SHA-256 digests are generated from the actual release files.
-const revision = 'c9ed0107e4a5f4f5';
+const revision = '9a958a0d62c5b6ff';
 const assets = {
   "acorn.js": "b0a219e5345e4172cbee60f370ff882dfd3fe6b77f1df82e91bde78b119f7a9c",
   "apps/beeps/index.html": "74fe447227850d4b21922af3c24103f320ab5a44b77b6b366d15679eb03f8d87",
@@ -81,7 +81,7 @@ const assets = {
   "fonts/space-grotesk-OFL.txt": "18a4de52385f6b988782639d5d0cc1326e5a8c2de9a7f01d7b20d9aedcc60943",
   "guard.css": "a551e71e614a53859e32d4f0ca7c7d71b2e0a5279f34a3cb3f3e32a255528248",
   "guard.js": "f988d31a8030624d86ef4c83c1bd1b32ecfddced7897efead5993a872976aebd",
-  "home.css": "0263ffba79ecc254cfdad62b329b2de0c85c9145864c3e031bf7bdc8a427cadc",
+  "home.css": "c498d900cd61865b72837e118139f8c0b46127fb0f5b7fa83d4854ae4055805d",
   "home.js": "b3016051d766385be2e4e97faec78963b26c9acfdc70616c42e485d5426d64b2",
   "icon-180.png": "886803196b7ac6ba663c33ce4829f46a48b97f5b1c7f6d4c227073cc03babd74",
   "icon-192.png": "9149e1f8031af98c4540c9fabd7f1f5243f9838a083477a03f9fb84e7e976ec6",
@@ -98,7 +98,7 @@ const assets = {
   "studio.css": "84764f782e2dde2445419195d9ffd32ecee2c98e0b36f793b3ef4ad5889a9c50",
   "studio.js": "4fc8aaeb4b57056845f268ba073ca8f2146711b235137f50130345393d3e91a8",
   "suite.js": "b53a7e189afeee50cf509fb02cbba9cae81054145cb96481543a6da015411d97",
-  "offline.js": "732fd4f89055b00fc403b93fa0d93f2e51d5bdef826bac578f0e91278adfa317"
+  "offline.js": "32323cde2f087ab2e5f0ab406576e9d6bc2bae21c1c4704bffcd67342d6034e3"
 };
 const scope = self.registration.scope;
 const cachePrefix = 'juice-os-shell:' + encodeURIComponent(scope) + ':';

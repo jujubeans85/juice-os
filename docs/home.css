@@ -146,3 +146,24 @@ button:disabled{opacity:.47;cursor:default}
 .suite-load{margin:auto;padding:1rem;font:700 1rem var(--sans);color:#ddd;text-align:center}
 .launch>span:last-child{text-wrap:balance;padding-inline:3px}
 @media(max-width:650px){#dock{row-gap:clamp(14px,2.3vh,22px)}}
+/* Fit the default 12 controls on tablet and phone. Extra local tools scroll in the same dock. */
+@media (min-width:651px) and (max-aspect-ratio:1/1){
+ #dock{grid-template-columns:repeat(min(4,var(--cols,4)),minmax(0,1fr));max-height:55%;row-gap:clamp(16px,2.3vh,30px)}
+ .mid{padding-top:7vh}
+}
+@media (max-width:650px) and (max-aspect-ratio:1/1){
+ #dock{max-height:67%;padding-block:clamp(9px,1.6vh,16px);row-gap:clamp(8px,1.6vh,15px)}
+ .tile{--size:clamp(45px,min(16.5vw,8.6vh),76px)}
+ .launch{font-size:clamp(.76rem,3.4vw,.91rem);gap:clamp(5px,.91vh,9px)}
+ .mid{padding-top:4.8vh}
+ #digits{font-size:min(22vw,13.5vh)}
+ #top .tools{position:relative}
+ #offlabel{display:block;position:absolute;top:calc(100% + 4px);right:0;white-space:nowrap;color:#faf9ff;font:400 .7rem var(--mono)}
+ #offline.good #offlabel{color:var(--lime)}
+}
+@media (max-height:560px) and (min-aspect-ratio:1/1){
+ #dock{max-height:64%;padding-block:10px;row-gap:10px;grid-template-columns:repeat(var(--cols,6),minmax(0,1fr))}
+ .launch{gap:6px;font-size:.8rem}
+ .mid{padding-top:1.3vh}
+ #date{font-size:1rem}
+}
