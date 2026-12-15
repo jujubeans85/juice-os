@@ -12,14 +12,26 @@ An always-dark iPad Home Screen for small, trusted HTML apps. Install once, then
 
 ## Move an existing setup
 
-- In the original installation use **Settings → Back up to Files**. Open the new installation from its intended Home Screen icon, then use **Settings → Restore**. Restore replaces the destination data. Use a trusted backup. Check your pins and saves before removing any older copy.
+- Back up from the original installation using **Settings → Back up to Files**. In the intended destination choose **Settings → Verify or restore**. A full restore replaces the destination after review and confirmation. Check pins, documents, Desk and app saves before retiring the old installation.
 - **Message Desk** opens with four empty slots. Its own **Restore** also reads the original pilot JSON. Approval and pause are local review flags. Nothing sends messages or changes phone automations.
 - **Perch Studio** accepts an existing portable Perch HTML, the portable ZIP or the earlier JUICE-OS.html containing Perch. Tap its tile to install once from Files. Restored collections retain the same app ID. To replace the code later, use the tile’s options.
 - **JUICE J FM**, **JUICE Scanner** and **Card Press** link to their original locations.
 
+## Backup edition
+
+Choose **Settings → Back up to Files**. Keep the default full encrypted backup for a baseline. For daily changes select one installed app, Perch, Message Desk, document, shortcut tile or website link. Keep the password separately. The app cannot reset it.
+
+Tap **Prepare backup → Save to Files → Verify saved file**. Select the exact saved file again and enter its password. **Save receipt** records a successful read, authentication status, file fingerprint, byte count and summary. The receipt contains counts and timestamps. It omits passwords, app names and message text. Keep it separately. Later, open **Verify or restore → File fingerprint → Compare saved receipt** after checking the backup. A receipt is unsigned and only useful as a trusted comparison.
+
+Use **Review restore** to see the scope before making changes. Single-item recovery uses the original ID, replaces that item's code, rollback version, icon history and saves, and keeps the rest of the destination. An absent item is added. Existing dock order and visibility take precedence on individual restore. Full recovery includes dock order, hidden entries, wallpapers, clock, Perch, Message Desk, imported files, earlier versions and app saves. Shortcut tiles reference names in Apple Shortcuts. Install the actual shortcuts separately. This build can restore and run Pin tiles. It does not add the separate Pin editor or Icon Studio.
+
+For an older installation choose **Readable JSON · 1.1** when exporting a full collection. A stock 1.1 reader cannot interpret newer Apple Shortcut tiles. Keep those backups for this edition or a Pin-aware reader. Encrypted files require this edition or another compatible reader.
+
+See [BACKUP.md](BACKUP.md) for limits, recovery behaviour and tests.
+
 ## Privacy and updates
 
-The code in this repository and the published site are public. Only generic examples are bundled. Personal drafts, files, photos and Perch exports belong on the device. Imports and backups never need to be committed. Backups are plain JSON, so store them privately.
+The code in this repository and the published site are public. Only generic examples are bundled. Personal drafts, files, photos and Perch exports belong on the device. Imports and backups never need to be committed. New .juice backups are password protected. Legacy JSON, including direct Message Desk exports, remains readable. Keep backups private.
 
 A browser origin can be shared across different paths on the same domain, including other GitHub Pages projects. A separate database name does not isolate a site from other scripts on that origin. Use a dedicated private origin for sensitive work. An unlocked device can expose local data. Removing an installation, clearing site data or storage pressure can erase saves. Safari, Home Screen apps and Folio can have different local stores.
 

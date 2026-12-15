@@ -154,6 +154,15 @@ button:disabled{opacity:.47;cursor:default}
 #dock{grid-template-columns:repeat(var(--cols,6),minmax(0,1fr))}
 @media(max-aspect-ratio:1/1),(max-width:650px){#dock{grid-template-columns:repeat(min(3,var(--cols,3)),minmax(0,1fr))}}
 .launch>span:last-child{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.tile>img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.bk-fields{display:grid;gap:14px}
+.bk-badge{padding:16px 18px;border:1px solid #c5ff4240;border-radius:18px;background:linear-gradient(120deg,#c5ff4212,#64eeba05)}
+#panel .bk-badge b{display:block;font-size:1.16rem;color:var(--lime);margin-bottom:4px}
+#panel .bk-badge.warn{background:#ff755309;border-color:#ff806650}
+#panel .bk-badge.warn b{color:#ff9a83}
+.bk-print summary{cursor:pointer;min-height:44px;padding:11px 0}
+.bk-print code{display:block;font:400 .88rem/1.6 var(--mono);overflow-wrap:anywhere;color:var(--lime);margin-bottom:10px;user-select:all;-webkit-user-select:all}
+.bk-meter{accent-color:var(--lime);width:100%;height:12px}
 </style>
 <style>/* The desk lives inside the shell and brings its own colour and controls. */
 .md {
@@ -337,9 +346,13 @@ button:disabled{opacity:.47;cursor:default}
  scanner:'<g stroke="currentColor" fill="none" stroke-width="5.5" stroke-linecap="round"><path d="M19 35V21h14m34 0h14v14M19 65v14h14m34 0h14V65"/><path stroke-linecap="butt" stroke-width="4" d="M29 34v33m9-33v33m15-33v33m6-33v33m12-33v33"/><path stroke-width="2" d="M44 34v33m21-33v33"/></g><path stroke="#b4ffe3" stroke-width="4.5" d="M12 51h76"/><path stroke="#141320" stroke-width="2" d="M12 50h76"/>',
  card:'<g transform="rotate(-16 50 50)"><rect x="17" y="22" width="46" height="58" rx="6" fill="#26172b"/></g><g transform="rotate(11 56 51)"><rect x="32" y="19" width="45" height="61" rx="5" fill="#fffcde"/><path fill="#ff5243" d="M54 43c-8-10-21 2 0 16 22-14 8-26 0-16Z"/><circle cx="40" cy="28" r="2.5" fill="#ff5343"/><circle cx="69" cy="71" r="2.5" fill="#ff5343"/></g>'
  };
- window.appIcon=(a)=>{
+ window.appIcon=(a,image)=>{
  const p=document.createElement('span');p.className='tile t'+a.tint;
- p.innerHTML=Object.hasOwn(art,a.icon)?'<svg aria-hidden="true" viewBox="0 0 100 100" fill="currentColor">'+art[a.icon]+'</svg>':glyph(a.icon);
+ if(image){
+  const img=document.createElement('img');img.alt='';img.src=image;
+  img.onerror=()=>p.replaceWith(window.appIcon(a));p.append(img);
+ }else p.innerHTML=Object.hasOwn(art,a.icon)?'<svg aria-hidden="true" viewBox="0 0 100 100" fill="currentColor">'+art[a.icon]+'</svg>':glyph(a.icon);
+ if(a.kind==='shortcut'){const mark=document.createElement('i');mark.innerHTML=glyph('bolt');p.append(mark)}
  if(a.kind==='link'){const badge=document.createElement('i');badge.innerHTML=glyph('web');p.append(badge)}
  return p;
  };
@@ -835,7 +848,7 @@ window.mountDesk = function mountDesk(root) {
         const list=notesThisWeek().filter(v=>!v.approved);
         return modal('Approve '+list.length+' drafts?','','This marks all remaining drafts for '+p.name+' in the selected week as approved. No messages are sent.','Approve',()=>{list.forEach(v=>v.approved=true);save()});
       }
-      case 'backup': return modal('Back up desk?','','This saves a plain JSON file with everyone’s nicknames and messages. Keep it private.','Download',backUp);
+      case 'backup': return modal('Back up desk?','','This JSON file is readable by anyone with a copy. For encryption, use Home → Settings → Back up to Files and select Message Desk.','Download',backUp);
       case 'restore': return file.click();
       case 'cancel': return dialog.close();
       case 'blank': return modal('Start blank?','','This removes all four profiles and their notes, including pins. Back up first to keep a copy.','Start blank',()=>{state=blank();save(true)});
@@ -1121,16 +1134,787 @@ window.mountDesk = function mountDesk(root) {
 })();
 </script>
 <script>(() => {
+ 'use strict';
+ const prefix='data:image/png;base64,';
+ const invalid=()=>{throw Error('Invalid icon artwork. Current data kept.')};
+ const crcTable=Uint32Array.from({length:256},(_,x)=>{
+  for(let bit=0;bit<8;bit++)x=(x>>>1)^((x&1)?0xedb88320:0);
+  return x;
+ });
+
+ // Generated tiles only. Check the envelope and chunk checksums before invoking
+ // a decoder. Some decoders display partial images despite a bad PNG checksum.
+ function checkPNG(data){
+  if(typeof data!=='string'||!data.startsWith(prefix)||data.length>prefix.length+512*1024)invalid();
+  const encoded=data.slice(prefix.length);
+  let raw;
+  try{raw=atob(encoded)}catch{invalid()}
+  if(raw.length<57||!raw.startsWith('\x89PNG\r\n\x1a\n')||btoa(raw)!==encoded)invalid();
+  const bytes=new Uint8Array(raw.length),view=new DataView(bytes.buffer);
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+  let pixels=0;
+  for(let pos=8;pos+12<=raw.length;){
+   const length=view.getUint32(pos),type=raw.slice(pos+4,pos+8),end=pos+8+length;
+   if(end+4>raw.length||!/^[A-Za-z]{4}$/.test(type)||['acTL','fcTL','fdAT'].includes(type))invalid();
+   if(pos===8){
+    if(type!=='IHDR'||length!==13||view.getUint32(16)!==256||view.getUint32(20)!==256)invalid();
+   }else if(type==='IHDR')invalid();
+   let crc=0xffffffff;
+   for(let i=pos+4;i<end;i++)crc=(crc>>>8)^crcTable[(crc^bytes[i])&255];
+   if((~crc>>>0)!==view.getUint32(end))invalid();
+   if(type==='IDAT')pixels+=length;
+   pos=end+4;
+   if(type==='IEND'){
+    if(length||!pixels||pos!==raw.length)invalid();
+    return;
+   }
+  }
+  invalid();
+ }
+
+ function validate(rows,ids){
+  if(rows===undefined)return; // Backups from JUICE OS 1.1
+  if(!Array.isArray(rows)||rows.length>ids.size)invalid();
+  const seen=new Set();
+  for(const row of rows){
+   if(!row||typeof row!=='object'||Array.isArray(row)||Object.keys(row).length!==3||
+      !['id','current','previous'].every(key=>Object.hasOwn(row,key))||
+      typeof row.id!=='string'||!ids.has(row.id)||seen.has(row.id))invalid();
+   seen.add(row.id);
+   if(row.current===null&&row.previous===null)invalid();
+   for(const data of [row.current,row.previous])if(data!==null)checkPNG(data);
+  }
+ }
+
+ // Decode one at a time to limit peak memory during a full restore.
+ async function verify(rows=[]){
+  for(const row of rows)for(const data of [row.current,row.previous]){
+   if(data===null)continue;
+   checkPNG(data);
+   const image=new Image();
+   image.src=data;
+   try{await image.decode()}catch{invalid()}
+   if(image.naturalWidth!==256||image.naturalHeight!==256)invalid();
+  }
+ }
+ window.JuiceIconStore=Object.freeze({validate,verify});
+})();
+// Store one exact target name. Never execute a pasted URL or import a callback.
+(() => {
+ 'use strict';
+ const max=256,root='shortcuts://',run=root+'run-shortcut?name=',edit=root+'open-shortcut?name=';
+ const bad=()=>{throw Error('Use the exact shortcut name or a plain shortcuts://run-shortcut?name=… link.')};
+ function name(value){
+  if(typeof value!=='string'||!value||value!==value.trim()||value.length>max||
+     /[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/u.test(value)||
+     /^(?:[a-z][a-z0-9+.-]*:\/\/|javascript:|shortcuts:|data:|file:)/i.test(value))bad();
+  try{encodeURIComponent(value)}catch{bad()}
+  return value
+ }
+ const url=(value,editor=false)=>(editor?edit:run)+encodeURIComponent(name(value));
+ function validate(a,targets){
+  if(Object.keys(a).some(k=>!['kind','id','name','icon','tint','target'].includes(k)))bad();
+  const target=name(a.target);
+  if(targets.has(target))bad();
+  targets.add(target)
+ }
+ window.JuicePins=Object.freeze({url,validate});
+})();
+</script>
+<script>/* JUICE OS encrypted archive, format 1. All integers are unsigned big-endian.
+ * 32-byte header = ASCII "JOSARCH" | version byte 1 | random salt[16] | random nonce prefix[8].
+ * Key = PBKDF2(UTF8(password), salt, 600000, SHA-256) -> AES-256-GCM.
+ * Frame = kind[1] | plaintext length[4] | ciphertext[length] | authentication tag[16].
+ * IV = nonce prefix | zero-based frame index[4]. AAD = header | index[4] | kind | length.
+ * Each data frame (kind 0) holds one UTF-8 JSON value. A mandatory final frame
+ * (kind 1, length 0) authenticates the end position. No trailing bytes are valid.
+ * Consumers must exhaust open() before treating a sequence as a complete backup.
+ */
+(() => {
+  'use strict';
+  const MiB = 1024 * 1024;
+  const maxBytes = 2048 * MiB, maxRecord = 2 * MiB, maxRecords = 65536;
+  const magic = new TextEncoder().encode('JOSARCH');
+  const headerSize = 32, prefixSize = 5, tagSize = 16;
+  const invalid = () => Error('Incomplete or damaged backup. Choose another copy.');
+  const tooBig = () => Error('Backup exceeds the archive limit. Try an individual app.');
+  const isMagic = bytes => magic.every((b, i) => bytes[i] === b);
+  const u32 = (bytes, offset, value) => new DataView(bytes.buffer, bytes.byteOffset).setUint32(offset, value);
+  function webCrypto() {
+    if (!globalThis.crypto?.subtle) throw Error('Web Crypto is unavailable. Open this edition in a secure browser context.');
+    return globalThis.crypto.subtle;
+  }
+  async function keyFor(header, password, usage) {
+    const subtle = webCrypto();
+    if (typeof password !== 'string' || !password.length) throw Error('Enter your backup password.');
+    const bytes = new TextEncoder().encode(password);
+    let secret;
+    try {
+      secret = await subtle.importKey('raw', bytes, 'PBKDF2', false, ['deriveKey']);
+    } finally { bytes.fill(0); }
+    return subtle.deriveKey({
+      name: 'PBKDF2', salt: header.subarray(8, 24), iterations: 600000, hash: 'SHA-256'
+    }, secret, { name: 'AES-GCM', length: 256 }, false, [usage]);
+  }
+  function parameters(header, index, prefix) {
+    const iv = new Uint8Array(12);
+    iv.set(header.subarray(24));
+    u32(iv, 8, index);
+    const additionalData = new Uint8Array(headerSize + 4 + prefixSize);
+    additionalData.set(header);
+    u32(additionalData, headerSize, index);
+    additionalData.set(prefix, headerSize + 4);
+    return { name: 'AES-GCM', iv, additionalData, tagLength: 128 };
+  }
+  async function read(blob, offset, size) {
+    if (offset + size > blob.size) throw invalid();
+    const bytes = new Uint8Array(await blob.slice(offset, offset + size).arrayBuffer());
+    if (bytes.length !== size) throw invalid();
+    return bytes;
+  }
+  async function isArchive(blob) {
+    return blob.size >= magic.length && isMagic(await read(blob, 0, magic.length));
+  }
+  async function seal(records, password, progress) {
+    const subtle = webCrypto();
+    const header = new Uint8Array(headerSize);
+    header.set(magic);
+    header[7] = 1;
+    globalThis.crypto.getRandomValues(header.subarray(8));
+    const key = await keyFor(header, password, 'encrypt');
+    const parts = [], encoder = new TextEncoder();
+    let pending = [header], size = headerSize, flushed = 0, index = 0;
+    async function append(plain, final) {
+      const prefix = new Uint8Array(prefixSize);
+      prefix[0] = final ? 1 : 0;
+      u32(prefix, 1, plain.length);
+      size += prefixSize + plain.length + tagSize;
+      if (size > maxBytes) throw tooBig();
+      const cipher = await subtle.encrypt(parameters(header, index++, prefix), key, plain);
+      pending.push(prefix, cipher);
+      // Keep JS buffers transient. The browser still needs space for the output Blob.
+      if (final || size - flushed >= MiB || pending.length >= 512) {
+        parts.push(new Blob(pending));
+        pending = [];
+        flushed = size;
+      }
+      progress?.(size);
+    }
+    for await (const value of records) {
+      if (index >= maxRecords) throw tooBig();
+      const json = JSON.stringify(value);
+      if (typeof json !== 'string') throw Error('Invalid backup record.');
+      if (json.length > maxRecord) throw tooBig();
+      const plain = encoder.encode(json);
+      if (plain.length > maxRecord) throw tooBig();
+      await append(plain, false);
+    }
+    await append(new Uint8Array(0), true);
+    return new Blob(parts, { type: 'application/octet-stream' });
+  }
+  async function* open(blob, password, progress) {
+    const subtle = webCrypto();
+    if (blob.size > maxBytes) throw tooBig();
+    const header = await read(blob, 0, headerSize);
+    if (!isMagic(header)) throw invalid();
+    if (header[7] !== 1) throw Error('Unsupported JUICE OS archive version.');
+    const decoder = new TextDecoder('utf-8', { fatal: true });
+    let offset = headerSize, index = 0, key;
+    for (;;) {
+      const prefix = await read(blob, offset, prefixSize);
+      offset += prefixSize;
+      const length = new DataView(prefix.buffer).getUint32(1);
+      const final = prefix[0] === 1;
+      const end = offset + length + tagSize;
+      if (final) {
+        if (length !== 0 || end !== blob.size) throw invalid();
+      } else if (prefix[0] !== 0 || !length || length > maxRecord ||
+                 index >= maxRecords || end + prefixSize + tagSize > blob.size) {
+        throw invalid();
+      }
+      key ??= await keyFor(header, password, 'decrypt');
+      const cipher = await read(blob, offset, length + tagSize);
+      let plain;
+      try {
+        plain = await subtle.decrypt(parameters(header, index++, prefix), key, cipher);
+      } catch {
+        throw Error('Wrong password or damaged backup. Check the password or try another copy.');
+      }
+      offset = end;
+      progress?.(offset);
+      if (final) return;
+      let value;
+      try { value = JSON.parse(decoder.decode(plain)); } catch { throw invalid(); }
+      yield value;
+    }
+  }
+  // Receipt fingerprint v1 = SHA-256 of concatenated binary SHA-256 digests of
+  // consecutive 1 MiB slices, including the short last slice. Not sha256sum.
+  async function fingerprint(blob, progress) {
+    const subtle = webCrypto();
+    if (blob.size > maxBytes) throw tooBig();
+    const hashes = new Uint8Array(32 * Math.ceil(blob.size / MiB));
+    for (let offset = 0; offset < blob.size; offset += MiB) {
+      const bytes = await read(blob, offset, Math.min(MiB, blob.size - offset));
+      const hash = await subtle.digest('SHA-256', bytes);
+      hashes.set(new Uint8Array(hash), 32 * (offset / MiB));
+      progress?.(offset + bytes.length);
+    }
+    const root = new Uint8Array(await subtle.digest('SHA-256', hashes));
+    return Array.from(root, b => b.toString(16).padStart(2, '0')).join('');
+  }
+  globalThis.JuiceArchive = Object.freeze({ seal, open, isArchive, fingerprint });
+})();
+</script>
+<script>'use strict';
+/* JUICE OS backup and recovery. The shell supplies its existing database,
+ * catalogue validator and dialogue controls. No remote resources or key store.
+ * The archive is a sequence of named strings, divided into authenticated
+ * [name, last, text] frames. One source body or save is processed at a time. */
+window.createJuiceBackup = function ({
+ read,tx,uid,filesIn,stateKey,validateCopy,validState,checkedBody,defaults,config,apply,all,
+ show,action,group,heading,help,$el,modal,panel,pick,settings,download,close,notify
+}) {
+ const A=window.JuiceArchive, MiB=1024*1024, legacyLimit=500000000, piece=192*1024;
+ const deskKey='juice.os.github.desk.v2', pilotKey='juice.os.github.desk.sample.v1';
+ const relevant=id=>id===null||id==='desk';
+ const invalid=()=>Error('Invalid or incomplete JUICE OS backup. Current data kept.');
+ const changed=()=>Error('Local data changed. Reopen JUICE OS and check the file again.');
+ function requireOK(ok){if(!ok)throw invalid()}
+ const range=prefix=>IDBKeyRange.bound(prefix,prefix+'\uffff');
+ const localDesk=()=>[localStorage.getItem(deskKey),localStorage.getItem(pilotKey)];
+ const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+ const parse=text=>{try{return JSON.parse(text)}catch{throw invalid()}};
+ function cleanDesk(raw){
+  const source=raw[0]??raw[1];
+  return source===null?null:window.checkDeskBackup(parse(source))
+ }
+ const withBody=a=>!['link','shortcut'].includes(a.kind);
+ const stateIDs=(c,only)=>only===null?['perch',...c.custom.filter(withBody).map(a=>a.id)]:
+  only==='perch'||c.custom.some(a=>a.id===only&&withBody(a))?[only]:[];
+ function* entries(c){
+  for(const a of c.custom.concat(c.perch?[c.perch]:[])){
+   if(!withBody(a))continue;
+   yield [a,a.kind];
+   if(a.previous)yield [a.previous,a.kind]
+  }
+ }
+ // Observe save revisions as well as the catalogue. Prior 1.1 windows may write
+ // state.* without incrementing cfg.rev. Use the same test inside the final tx.
+ function revisions(s,only,done){
+  const list=[],q=s.get('cfg');
+  q.onsuccess=()=>{
+   const rev=q.result?.rev??0;
+   const cursor=s.openCursor(only===null?range('state.'):IDBKeyRange.only(stateKey(only)));
+   cursor.onsuccess=()=>{
+    const c=cursor.result;
+    if(!c){done({rev,states:JSON.stringify(list)});return}
+    list.push([c.key,c.value.rev]);c.continue()
+   }
+  }
+ }
+ async function snapshot(only){
+  let result;
+  await tx(false,s=>{revisions(s,only,r=>{result=r})});
+  if(result.rev!==config().rev)throw changed();
+  result.desk=relevant(only)?localDesk():[];
+  return result
+ }
+ const matches=(a,b)=>a.rev===b.rev&&a.states===b.states&&same(a.desk,b.desk);
+ function select(c,only){
+  if(only===null)return c;
+  const item=c.custom.filter(a=>a.id===only),out={...defaults(),custom:item,hidden:c.hidden.filter(id=>id===only)};
+  if(only==='perch'&&c.perch)out.perch=c.perch;
+  if(c.iconArt)out.iconArt=c.iconArt.filter(i=>i.id===only);
+  checkScope(out,only);
+  return out
+ }
+ function checkScope(c,only){
+  if(only===null)return;
+  requireOK(typeof only==='string'&&!c.photos.length&&!c.order.length&&c.hidden.every(k=>k===only)
+   &&(!c.iconArt||c.iconArt.every(r=>r.id===only))
+   &&(only==='perch' ? !!c.perch&&!c.custom.length : !c.perch&&
+    (only==='desk' ? !c.custom.length : c.custom.length===1&&c.custom[0].id===only)))
+ }
+ function metadata(c){
+  const out={...c,custom:structuredClone(c.custom)};
+  if(c.perch)out.perch=structuredClone(c.perch);
+  for(const e of filesIn(out))delete e.file;
+  validateCopy({type:'juice-os-v1',config:out,states:[],desk:null},true);
+  return out
+ }
+ async function getState(id){
+  const r=await read(stateKey(id));
+  if(r===undefined)return null;
+  requireOK(validState(r?.value));
+  return r.value
+ }
+ function* parts(name,text){
+  requireOK(typeof text==='string');
+  for(let i=0;i<text.length;i+=piece)yield [name,i+piece>=text.length,text.slice(i,i+piece)]
+ }
+ async function* records(c,only,desk){
+  const {photos,iconArt=[],...catalog}=metadata(c);
+  const head={type:'juice-os-v2',made:new Date().toISOString(),only,catalog,photos:photos.length,art:iconArt.length};
+  const header=JSON.stringify(head);
+  if(header.length>8*MiB)throw Error('Catalogue too large. Choose an individual item.');
+  yield* parts('header',header);
+  for(const photo of photos){
+   const value=JSON.stringify(photo);
+   if(value.length>24*MiB)throw Error('A wallpaper is too large. Choose an individual item.');
+   yield* parts('photo',value)
+  }
+  for(const icon of iconArt)yield* parts('icon',JSON.stringify(icon));
+  for(const [e,kind] of entries(c))yield* parts('file',checkedBody(kind,await read(e.file)));
+  for(const id of stateIDs(c,only))yield* parts('save.'+id,JSON.stringify(await getState(id)));
+  if(relevant(only))yield* parts('desk',JSON.stringify(cleanDesk(desk)))
+ }
+ // Preserve the 1.1 wire format without joining the whole catalogue and all
+ // bodies into one JSON string. The old reader still parses it as one object.
+ async function plain(c,desk,progress){
+  const {custom,perch,photos,iconArt,...rest}=metadata(c),chunks=[];
+  let bytes=0;
+  function add(text){
+   const part=new Blob([text]);
+   if((bytes+=part.size)>legacyLimit)throw Error('JSON exceeds 500 MB. Use an encrypted backup.');
+   chunks.push(part);progress(bytes)
+  }
+  async function write(a,src,kind){
+   const {previous,...head}=a;
+   if(!withBody(a)&&!kind){add(JSON.stringify(a));return}
+   add(JSON.stringify(head).slice(0,-1)+',"html":');
+   add(JSON.stringify(checkedBody(kind||a.kind,await read(src.file))));
+   if(previous){add(',"previous":');await write(previous,src.previous,a.kind)}
+   add('}')
+  }
+  add('{"type":"juice-os-v1","config":'+JSON.stringify(rest).slice(0,-1)+',"custom":[');
+  for(let i=0;i<custom.length;i++){if(i)add(',');await write(custom[i],c.custom[i])}
+  add(']');
+  if(perch){add(',"perch":');await write(perch,c.perch)}
+  for(const [key,list] of [['photos',photos],['iconArt',iconArt]]){
+   if(!list)continue;
+   add(',"'+key+'":[');
+   list.forEach((row,i)=>{if(i)add(',');add(JSON.stringify(row))});add(']')
+  }
+  add('},"states":[');
+  let comma='';
+  for(const id of stateIDs(c,null)){
+   const value=await getState(id);
+   if(value!==null){add(comma+JSON.stringify([id,value]));comma=','}
+  }
+  add('],"desk":'+JSON.stringify(cleanDesk(desk))+'}');
+  return new Blob(chunks,{type:'application/json'})
+ }
+ async function prepare(only,password,progress){
+  const before=await snapshot(only),c=select(config(),only);
+  if(password===null&&only!==null)throw invalid();
+  const file=password===null?await plain(c,before.desk,progress):await A.seal(records(c,only,before.desk),password,progress);
+  if(!matches(before,await snapshot(only)))throw changed();
+  return file
+ }
+ function reader(stream){
+  return async (name,max)=>{
+   const pieces=[];
+   let size=0;
+   for(;;){
+    const {done,value:v}=await stream.next();
+    requireOK(!done&&Array.isArray(v)&&v.length===3&&v[0]===name&&typeof v[1]==='boolean'
+      &&typeof v[2]==='string'&&v[2].length>0&&v[2].length<=piece&&(size+=v[2].length)<=max);
+    pieces.push(v[2]);
+    if(v[1])return pieces.join('');
+    requireOK(v[2].length===piece)
+   }
+  }
+ }
+ async function verifyImages(c){
+  await window.JuiceIconStore.verify(c.iconArt);
+  for(const photo of c.photos){
+   const img=new Image();img.src=photo.data;
+   try{await img.decode()}catch{throw invalid()}
+   requireOK(img.naturalWidth>0&&img.naturalHeight>0&&Math.max(img.naturalWidth,img.naturalHeight)<=2400);
+   img.removeAttribute('src')
+  }
+ }
+ // Both readers normalise through the original v1 model. Pass one has no sink,
+ // so even a bad last tag cannot put a single byte in the local store.
+ async function inspect(file,password,progress,sink){
+  const encrypted=password!==null;
+  let c,only=null,desk=null,made=null,stream,take,old,count=0;
+  if(encrypted){
+   stream=A.open(file,password,progress);
+   take=reader(stream);
+   const h=parse(await take('header',8*MiB));
+   requireOK(h?.type==='juice-os-v2'&&h.catalog&&Object.hasOwn(h,'only')&&
+    typeof h.made==='string'&&Number.isFinite(Date.parse(h.made))&&
+    Number.isInteger(h.photos)&&h.photos>=0&&h.photos<=20&&
+    Array.isArray(h.catalog.custom)&&Number.isInteger(h.art)&&h.art>=0&&h.art<=h.catalog.custom.length+window.JUICE_APPS.length);
+   only=h.only;made=h.made;c=h.catalog;
+   requireOK(!('photos' in c)&&!('iconArt' in c));
+   c.photos=[];
+   for(let i=0;i<h.photos;i++)c.photos.push(parse(await take('photo',24*MiB)));
+   if(h.art)c.iconArt=[];
+   for(let i=0;i<h.art;i++)c.iconArt.push(parse(await take('icon',2*MiB)));
+   validateCopy({type:'juice-os-v1',config:c,states:[],desk:null},true);
+   checkScope(c,only)
+  }else{
+   if(file.size>legacyLimit)throw Error('The legacy JSON limit is 500 MB.');
+   const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+   old=validateCopy(parse(text));c=old.config;desk=old.desk;
+   progress(file.size)
+  }
+  await verifyImages(c);
+  for(const [e,kind] of entries(c)){
+   const value=encrypted?checkedBody(kind,await take('file',16*MiB)):e.html;
+   delete e.html;
+   if(sink)e.file=await sink.body(value)
+  }
+  async function state(id,value){
+   requireOK(validState(value));
+   count++;
+   if(sink)await sink.save(id,value)
+  }
+  if(encrypted){
+   for(const id of stateIDs(c,only)){
+    const v=parse(await take('save.'+id,10*MiB));
+    if(v!==null)await state(id,v)
+   }
+   if(relevant(only)){
+    desk=parse(await take('desk',12*MiB));
+    if(desk!==null)desk=window.checkDeskBackup(desk)
+   }
+   requireOK((await stream.next()).done)
+  }else for(const [id,v] of old.states)await state(id,v);
+  const name=only===null?'Full collection':only==='desk'?'Message Desk':only==='perch'?'Perch Studio':c.custom[0].name;
+  const summary={scope:only===null?'full':'single',created:made,items:c.custom.length+Number(!!c.perch),
+   files:filesIn(c).length,saves:count,wallpapers:c.photos.length,icons:c.iconArt?.length||0,
+   shortcuts:c.custom.filter(a=>a.kind==='shortcut').length,messageDesk:desk!==null};
+  return {only,name,summary,...(sink?{c,desk}:{})}
+ }
+
+ // Keep new bodies at random, unreferenced keys. The only visible switch is
+ // the transaction that changes cfg, saves and ownership of the staged bodies.
+ const marker='restore.job.v1',lock='juice.os.github.restore';
+ const filePrefix=job=>'file.'+job.token+'.',savePrefix=job=>'restore.save.'+job.token+'.';
+ const exclusive=fn=>navigator.locks?.request?navigator.locks.request(lock,{ifAvailable:true},held=>{
+  if(!held)throw Error('Another window is restoring. Close it and reopen JUICE OS.');
+  return fn()
+ }):fn();
+ function putDesk(value){
+  if(value===null)localStorage.removeItem(deskKey);
+  else localStorage.setItem(deskKey,value)
+ }
+ async function discard(job,undoDesk=true){
+  if(!job||!/^[0-9a-f]{24}$/.test(job.token))throw invalid();
+  // If another writer has edited the Desk since the interruption, keep it.
+  await tx(true,(s,t)=>{
+   const q=s.get(marker);
+   q.onsuccess=()=>{
+    if(q.result?.token!==job.token){t.abort();return}
+    if(undoDesk&&job.swap&&localStorage.getItem(deskKey)===job.after)putDesk(job.before);
+    s.delete(range(filePrefix(job)));s.delete(range(savePrefix(job)));s.delete(marker)
+   }
+  })
+ }
+ async function recover(){
+  if(!await read(marker))return;
+  await exclusive(async()=>{
+   const job=await read(marker);if(!job)return;
+   if(!navigator.locks?.request&&Date.now()-job.start<15*60*1000)
+    throw Error('A restore may still be active. Close other windows and reopen in 15 minutes.');
+   await discard(job);
+   notify('Interrupted restore cancelled. Check your original entries.')
+  })
+ }
+ function merged(c,only){
+  if(only===null)return c;
+  const live=config(),out={...live};
+  if(only==='perch')out.perch=c.perch;
+  else if(only!=='desk'){
+   const item=c.custom[0],i=live.custom.findIndex(a=>a.id===only);
+   out.custom=live.custom.slice();
+   if(item.kind==='shortcut'&&out.custom.some(a=>a.id!==only&&a.kind==='shortcut'&&a.target===item.target))
+    throw Error('This shortcut already has a different ID. Nothing replaced.');
+   if(i<0){
+    out.custom.push(item);
+    if(c.hidden.includes(only))out.hidden=live.hidden.concat(only)
+   }else out.custom[i]=item
+  }
+  if(live.iconArt||c.iconArt)out.iconArt=[...(live.iconArt||[]).filter(a=>a.id!==only),...(c.iconArt||[])];
+  return out
+ }
+ async function commit(job,before,only,next,fileCount,saveCount){
+  let fault;
+  const live=config();
+  next.rev=before.rev+1;
+  const keep=new Set(filesIn(next).map(a=>a.file));
+  const obsolete=filesIn(live).map(a=>a.file).filter(k=>!keep.has(k));
+  try{
+   await tx(true,(s,t)=>{
+    function guard(fn){
+     return ()=>{try{fn()}catch(e){fault=e;t.abort()}}
+    }
+    const q=s.get(marker);
+    q.onsuccess=guard(()=>{
+     if(q.result?.token!==job.token)throw changed();
+     revisions(s,only,v=>{
+      guard(()=>{
+       if(v.rev!==before.rev||v.states!==before.states)throw changed();
+       const check=s.count(range(filePrefix(job)));
+       check.onsuccess=guard(()=>{
+        if(check.result!==fileCount)throw invalid();
+        for(const key of obsolete)s.delete(key);
+        if(only===null)s.delete(range('state.'));
+        else if(only!=='desk')s.delete(stateKey(only));
+        const cur=s.openCursor(range(savePrefix(job)));
+        let moved=0;
+        cur.onsuccess=guard(()=>{
+         const row=cur.result;
+         if(row){
+          const id=row.key.slice(savePrefix(job).length);
+          s.put({rev:Date.now(),value:row.value},stateKey(id));
+          moved++;row.delete();row.continue();return
+         }
+         if(moved!==saveCount)throw invalid();
+         s.put(next,'cfg');
+         if(relevant(only)&&!same(before.desk,localDesk()))throw changed();
+         if(job.swap){putDesk(job.after);job.wrote=true}
+         s.delete(marker)
+        })
+       })
+      })()
+     })
+    })
+   })
+  }catch(e){throw fault||e}
+ }
+ async function restore(file,password,preview,progress){
+  return exclusive(async()=>{
+   const {only,before,digest}=preview;
+   if(!matches(before,await snapshot(only)))throw changed();
+   if(await read(marker))throw Error('Reopen JUICE OS to finish recovery.');
+   const job={token:uid(),start:Date.now()};
+   let files=0,saves=0;
+   await tx(true,s=>s.add(job,marker));
+   let next;
+   try{
+    const stage={
+     async body(value){
+      const file=filePrefix(job)+(files++);
+      await tx(true,s=>s.add(value,file));return file
+     },
+     async save(id,value){await tx(true,s=>s.add(value,savePrefix(job)+id));saves++}
+    };
+    const incoming=await inspect(file,password,progress,stage);
+    if(incoming.only!==only||digest!==await A.fingerprint(file,progress))throw Error('File changed. Check it again.');
+    next=merged(incoming.c,only);
+    if(relevant(only)){
+     const [old,pilot]=before.desk;
+     // A blank v2 Desk masks a surviving pilot without deleting that original.
+     const empty={version:2,people:[null,null,null,null],who:0,sample:false,
+       date:new Date().toISOString().slice(0,10)};
+     const after=incoming.desk?JSON.stringify(incoming.desk):pilot!==null?JSON.stringify(empty):null;
+     if(after!==old){
+      Object.assign(job,{swap:true,before:old,after});
+      await tx(true,s=>s.put(job,marker))
+     }
+    }
+    await commit(job,before,only,next,files,saves)
+   }catch(e){
+    try{await discard(job,!!job.wrote)}catch{throw Error('Recovery is pending. Reopen this edition before editing.')}
+    throw e
+   }
+   apply(next)
+  })
+ }
+
+ // UI. A download is a request to the host. Only a fresh file selection can
+ // issue a receipt. A receipt has no password, app names, notes or file paths.
+ let working=false;
+ const dismiss=document.getElementById('dismiss');
+ modal.addEventListener('cancel',e=>{if(working)e.preventDefault()});
+ modal.addEventListener('close',()=>{
+  if(!modal.open){
+   panel.replaceChildren();
+   document.getElementById('previous').onclick=null;
+   for(const input of modal.querySelectorAll('input[type=file]'))input.remove()
+  }
+ });
+ const size=n=>n<MiB?Math.ceil(n/1024)+' KB':(n/MiB).toFixed(1)+' MiB';
+ const option=(id,label)=>{const o=$el('option','',label);o.value=id;return o};
+ const field=(label,control)=>{const l=$el('label','',label);l.append(control);return l};
+ const password=creating=>{
+  const p=$el('input');p.type='password';p.autocomplete=creating?'new-password':'current-password';
+  p.setAttribute('autocapitalize','off');p.spellcheck=false;return p
+ };
+ const badge=(label,detail,tone='')=>{
+  const b=$el('div','bk-badge '+tone);
+  b.append($el('b','',label),help(detail));return b
+ };
+ const filename=()=> 'JUICE-OS-'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+Z/,'Z');
+ async function run(label,task,retry,canStop=true){
+  if(working)return;
+  working=true;dismiss.disabled=true;
+  const meter=$el('progress','bk-meter'),text=help('Getting ready…');
+  let stopped=false,last=0;
+  const stop=action('Cancel',()=>{stopped=true;stop.disabled=true;text.textContent='Stopping…'});
+  function progress(n,total){
+   if(stopped)throw Error('Cancelled. No changes made.');
+   if(total){meter.max=total;meter.value=n}
+   else meter.removeAttribute('value');
+   if(performance.now()-last>90||n===total){text.textContent=size(n)+(total?' of '+size(total):' processed');last=performance.now()}
+  }
+  text.setAttribute('role','status');
+  show(label,null,meter,text,...(canStop?[stop]:[]));
+  let next;
+  try{
+   next=await task(progress);
+   if(stopped)throw Error('Cancelled. No changes made.')
+  }catch(e){
+   const reason=e?.name==='QuotaExceededError'?'Storage full. Free space without deleting JUICE OS and retry.':
+    (e?.message||'Check the file and try again.');
+   next=()=>show(stopped?'Cancelled':'Could not finish',settings,badge(stopped?'Stopped':'Check failed',reason,'warn'),
+    action('Try again',retry,'strong'),action('Done',close))
+  }finally{working=false;dismiss.disabled=false}
+  next()
+ }
+ function create(){
+  const scope=$el('select'),format=$el('select'),p=password(true),confirm=password(true);
+  scope.append(option('','Full collection'));
+  for(const a of all())if(a.kind==='desk'||(a.kind==='local'&&a.file)||config().custom.some(x=>x.id===a.id))
+   scope.append(option(a.id,a.name+(config().hidden.includes(a.id)?' · hidden':'')));
+  format.append(option('sealed','Encrypted · .juice'),option('plain','Readable JSON · 1.1'));
+  const inputs=$el('div','bk-fields'),info=help(''),warning=badge('Anyone can read this file','JSON includes private saves and imported code. Store it privately.','warn');
+  inputs.append(field('Password',p),field('Repeat password',confirm),help('Use 12+ characters. Keep the password separately. There is no reset.'));
+  const prepareButton=action('Prepare backup',()=>{
+   const only=scope.value||null,plainMode=format.value==='plain';
+   if(!plainMode){
+    if(p.value.trim().length<12){p.focus();return notify('Use at least 12 characters.')}
+    if(p.value!==confirm.value){confirm.focus();return notify('Passwords do not match.')}
+   }
+   const secret=plainMode?null:p.value;
+   p.value=confirm.value='';
+   return run(plainMode?'Creating JSON':'Encrypting',async progress=>{
+    const file=await prepare(only,secret,progress);
+    const digest=await A.fingerprint(file,n=>progress(n,file.size));
+    const name=filename()+(plainMode?'.json':'.juice');
+    return ()=>prepared(file,name,{digest,encrypted:!plainMode})
+   },create)
+  },'strong','download');
+  function sync(){
+   if(scope.value)format.value='sealed';
+   format.disabled=!!scope.value;
+   const legacy=format.value==='plain';
+   warning.hidden=!legacy;inputs.hidden=legacy;
+   if(legacy)p.value=confirm.value='';
+   info.textContent=scope.value?'Only this item, its saved data and any previous code. Other apps and wallpapers stay out.':
+    'Everything stored by JUICE OS here. To keep memory use down, choose one item for everyday backups.';
+   prepareButton.textContent=legacy?'Prepare unencrypted JSON':'Prepare backup'
+  }
+  scope.onchange=format.onchange=sync;sync();
+  show('Back up to Files',settings,field('Include',scope),info,field('Format',format),inputs,warning,prepareButton)
+ }
+ function prepared(file,name,expected){
+  const save=action('Save to Files',()=>{
+   download(file,name);
+   show('Verify your copy',settings,badge('Awaiting file check',name+' · '+size(file.size)),
+    help('Finish saving. Choose that same file from Files to check its contents and get a receipt.'),
+    action('Verify saved file',()=>choose(expected),'strong','check'),
+    action('Save again',()=>download(file,name)),action('Done without checking',close))
+  },'strong','download');
+  show('Backup ready',create,badge(expected.encrypted?'Encrypted · AES-256-GCM':'Readable JSON',name+' · '+size(file.size),expected.encrypted?'':'warn'),
+   save,help('Choose a folder outside JUICE OS. Save a second copy on a separate drive.'))
+ }
+ function choose(expected){
+  // Some iPad document providers hide custom extensions with an accept filter.
+  pick('',async file=>{
+   const encrypted=await A.isArchive(file);
+   if(expected&&expected.encrypted!==encrypted)throw Error('Different format. Choose the file you just saved.');
+   if(!encrypted&&/\.juice$/i.test(file.name))throw invalid();
+   const enter=()=>{
+    const p=password(false);
+    const check=()=>{
+     if(encrypted&&!p.value)return notify('Enter the backup password.');
+     const secret=encrypted?p.value:null;
+     p.value='';
+     return run('Checking file',async progress=>{
+      if(!encrypted&&file.size>legacyLimit)throw Error('The legacy JSON limit is 500 MB.');
+      const digest=await A.fingerprint(file,n=>progress(n,file.size));
+      if(expected&&digest!==expected.digest)throw Error('This file does not match your prepared backup. Choose the saved copy.');
+      const result=await inspect(file,secret,n=>progress(n,file.size));
+      const before=await snapshot(result.only);
+      return ()=>preview(file,secret,{...result,before,digest,matched:!!expected})
+     },()=>choose(expected))
+    };
+    if(!encrypted)return check();
+    show('Unlock backup',settings,badge('Encrypted backup',file.name+' · '+size(file.size)),field('Password',p),
+     action('Check file',check,'strong','check'),help('This check runs offline and leaves all local data in place.'));
+    p.onkeydown=e=>{if(e.key==='Enter')check()}
+   };
+   await enter()
+  })
+ }
+ function preview(file,secret,result){
+  const {only,name,digest,summary:s,matched}=result,encrypted=secret!==null,full=only===null;
+  const receipt={type:'juice-os-receipt-v1',verifiedAt:new Date().toISOString(),format:encrypted?'JOSARCH-1':'juice-os-v1',
+   bytes:file.size,algorithm:'SHA-256 of concatenated binary SHA-256 digests of sequential 1 MiB slices',fingerprint:digest,
+   checks:{matchedPreparedFile:matched||null,authenticated:encrypted,structure:true,restored:false},contents:s};
+  const count=(n,noun)=>n+' '+noun+(n===1?'':'s');
+  const detail=full?[count(s.items,'added item'),count(s.saves,'save'),count(s.wallpapers,'wallpaper'),count(s.shortcuts,'shortcut')].join(' · '):
+   only==='desk'?'Desk only':['One item',count(s.files,'file'),count(s.saves,'save')].join(' · ');
+  const details=$el('details','bk-print');
+  details.append($el('summary','','File fingerprint'),$el('code','',digest),help('Keep the receipt separately. It records this check and cannot unlock the file.'));
+  const matchResult=help('');
+  matchResult.setAttribute('role','status');
+  details.append(action('Compare saved receipt',()=>pick('',async stored=>{
+   if(stored.size>16384)throw Error('Choose a JUICE OS receipt.');
+   const r=parse(await stored.text());
+   if(r?.type!==receipt.type)throw Error('Choose a JUICE OS receipt.');
+   if(r.fingerprint!==digest||r.bytes!==file.size||r.format!==receipt.format){
+    show('Receipt mismatch',settings,badge('Different file','The saved receipt does not match this backup. Check your copies before restoring.','warn'),
+     action('Choose backup',()=>choose(),'strong'),action('Done',close));
+    return
+   }
+   matchResult.textContent='The file matches the fingerprint and size on this receipt.'
+  })),matchResult);
+  const verified=()=>show(encrypted?'Backup verified':'JSON checked',settings,
+   badge(name,detail+(relevant(only)?' · Message Desk '+(s.messageDesk?'included':'empty'):'')),
+   help((matched?'Matches your prepared export. ':'')+(encrypted?'Password and all authentication tags passed. ':'Readable JSON passed structural checks only. No authentication. ')+'No local data changed.'),
+   ...(s.created?[help('Created '+new Date(s.created).toLocaleString('en-AU')+' · '+size(file.size))]:[]),
+   action('Save receipt',()=>download(JSON.stringify(receipt,null,2),filename()+'-receipt.json'),'strong','download'),
+   details,group(action('Done',close),action('Review restore',review)));
+  function review(){
+   const existingSave=!full&&JSON.parse(result.before.states).length>0;
+   const exists=existingSave||(only==='perch'?!!config().perch:only==='desk'||config().custom.some(a=>a.id===only));
+   const impact=full?'This replaces the entire local collection, including '+count(config().custom.length,'added item')+', app saves, the dock, wallpapers, Perch and Message Desk.':
+    exists?'Replaces only this item and its saved data, including any newer edits. Other items stay in place.':
+    'Adds this item under its original ID. Your current apps and settings stay in place.';
+   const label=full?'Replace local copy':exists?'Replace this item':'Add this item';
+   show('Confirm restore',verified,badge(name,impact,exists||full?'warn':''),
+    help('Use only your own trusted backup. Close other JUICE OS windows. Back up newer work first. Restored code runs only when you open it.'),
+    ...(relevant(only)&&!s.messageDesk?[help('The incoming Message Desk is empty. This clears your current Desk.')]:[]),
+    ...(existingSave&&!s.saves?[help('There is no saved app data in this item. Replacing it clears the existing save.')]:[]),
+    action('Cancel',close),action(label,()=>run('Restoring',async progress=>{
+     await restore(file,secret,result,n=>progress(n,file.size));
+     return ()=>{close();notify(full?'Collection restored.':'Item restored. Other items kept.')}
+    },()=>choose(),false),exists||full?'danger':'strong'))
+  }
+  verified()
+ }
+ return {recover,create,choose:()=>choose(),working:()=>working}
+};
+</script>
+<script>(() => {
 'use strict';
 const $=id=>document.getElementById(id), modal=$('modal'),panel=$('panel'),cap=12*1024*1024;
 const built=window.JUICE_APPS,portable=window.JUICE_FILE===true;
+const pins=window.JuicePins;
 const $el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
 const group=(...kids)=>{const e=$el('div','hrow');e.append(...kids);return e};
 const action=(label,fn,cls='',ico='')=>{const b=$el('button','ctl '+cls);b.type='button';if(ico)b.innerHTML=glyph(ico);if(label)b.append(label);b.onclick=protect(fn);return b};
 const iconButton=(label,fn,icon)=>{const b=action('',fn,'round',icon);b.ariaLabel=label;b.title=label;return b};
 const help=t=>$el('p','',t), heading=t=>$el('h3','',t);
 const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>n.toString(16).padStart(2,'0')).join('');
-let db,apps,active,cleanup,toastTimer;
+let db,apps,active,cleanup,toastTimer,backup;
 const defaults=()=>({v:1,custom:[],order:[],hidden:[],style:'grotesk',clock24:false,paper:'pulse',photos:[],rev:0});
 let config=defaults();
 function notify(msg){
@@ -1159,7 +1943,7 @@ function verify(s,t){
  const q=s.get('cfg');q.onsuccess=()=>{if((q.result?.rev??0)!==config.rev)t.abort()};
 }
 // Only metadata is read at launch. App bodies have their own keys, independent of user data.
-const filesIn=c=>c.custom.concat(c.perch?[c.perch]:[]).flatMap(a=>a.kind==='link'?[]:a.previous?[a,a.previous]:[a]);
+const filesIn=c=>c.custom.concat(c.perch?[c.perch]:[]).flatMap(a=>a.kind==='link'||a.kind==='shortcut'?[]:a.previous?[a,a.previous]:[a]);
 function writeCatalog(store,next,reset=false){
  const keep=new Set();
  for(const a of filesIn(next)){
@@ -1182,7 +1966,7 @@ async function change(fn,extra){
  config=next;render()
  }finally{busy=false}
 }
-function close(){modal.close();panel.replaceChildren()}
+function close(){if(backup?.working())return;modal.close();panel.replaceChildren()}
 function show(title,back,...parts){
  $('toast').hidden=true;
  $('title').textContent=title;$('previous').hidden=!back;$('previous').onclick=back?protect(back):null;
@@ -1191,7 +1975,7 @@ function show(title,back,...parts){
 }
 const ask=(title,txt,label,fn,back,cls='strong')=>show(title,back,help(txt),action(label,fn,cls),action('Cancel',back||close));
 function download(content,filename,type='application/json'){
- const a=$el('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=filename;
+ const a=$el('a');a.href=URL.createObjectURL(content instanceof Blob?content:new Blob([content],{type}));a.download=filename;
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 }
 function pick(accept,fn,multiple=false,folder=false){
@@ -1212,13 +1996,17 @@ function arranged(){
  const list=all(),sorted=config.order.map(id=>list.find(a=>a.id===id)).filter(Boolean);
  return sorted.concat(list.filter(a=>!sorted.includes(a)));
 }
+// Keep symbols, tints and the app registry independent of device artwork.
+const artwork=id=>config.iconArt?.find(row=>row.id===id);
+const tile=a=>appIcon(a,artwork(a.id)?.current);
 function render(){
  apps=arranged().filter(a=>!config.hidden.includes(a.id));
  const dock=$('dock');dock.replaceChildren();
  for(const app of apps){
  const launch=$el('button','launch');
- launch.append(appIcon(app),$el('span','',app.name));
- launch.title=app.kind==='link'?app.name+' · Website':app.name;
+ launch.append(tile(app),$el('span','',app.name));
+ launch.title=app.kind==='link'?app.name+' · Website':app.kind==='shortcut'?app.name+' · Run '+app.target:app.name;
+ if(app.kind==='shortcut')launch.dataset.pin=app.id;
  launch.setAttribute('aria-label',launch.title);launch.onclick=protect(()=>launchApp(app));dock.append(launch);
  }
  const add=$el('button','launch'),plus=$el('span','tile add');plus.innerHTML=glyph('plus');
@@ -1263,6 +2051,10 @@ function perchPicker(){
  show('Perch Studio',null,help('Install your private portable app from Files. Select Perch_Studio.html, its ZIP or your original JUICE-OS.html. Your collection stays on this device.'),action('Choose from Files',()=>pick('.html,.htm,.zip',loadPerch),'strong','folder'));
 }
 async function launchApp(a){
+ if(a.kind==='shortcut'){
+  // Only a user's tap can reach this branch. Stay in this view on return.
+  const link=$el('a');link.href=pins.url(a.target);document.body.append(link);link.click();link.remove();return;
+ }
  if(a.kind==='local'&&!a.file)return perchPicker();
  if(a.kind==='link'){
   if(navigator.onLine===false)return notify('This shortcut opens a website. Reconnect to use it.');
@@ -1297,9 +2089,9 @@ function library(){
  list.replaceChildren();for(const a of arranged()){
  if(!a.name.toLowerCase().includes(filter.value.toLowerCase()))continue;
  const row=$el('div','item'),open=$el('button','run'),text=$el('span');
- const desc=a.kind==='link'?'Website':a.kind==='local'?(a.file?'Offline · v'+a.version:'Install from Files'):a.file?a.kind.toUpperCase()+' · v'+a.version:a.kind==='desk'?'Offline · v'+a.version:'Offline · Portable';
+ const desc=a.kind==='shortcut'?'Apple Shortcut · '+a.target:a.kind==='link'?'Website':a.kind==='local'?(a.file?'Offline · v'+a.version:'Install from Files'):a.file?a.kind.toUpperCase()+' · v'+a.version:a.kind==='desk'?'Offline · v'+a.version:'Offline · Portable';
  text.append($el('b','',a.name),$el('small','',(config.hidden.includes(a.id)?'Hidden · ':'')+desc));
- open.append(appIcon(a),text);open.onclick=protect(()=>launchApp(a));row.append(open,iconButton(a.name+' options',()=>details(a),'more'));list.append(row);
+ open.append(tile(a),text);open.onclick=protect(()=>launchApp(a));row.append(open,iconButton(a.name+' options',()=>details(a),'more'));list.append(row);
  }
  if(!list.children.length)list.append(help('No matching apps.'));
  }
@@ -1307,7 +2099,7 @@ function library(){
 }
 function details(a){
  const inApp=!!active,hidden=config.hidden.includes(a.id);
- const parts=[help(a.detail||(a.kind==='link'?new URL(a.url).hostname:a.kind.toUpperCase()+' · Local version '+a.version))];
+ const parts=[help(a.kind==='shortcut'?'Runs “'+a.target+'” in Apple Shortcuts. Removing this tile keeps the original.':a.detail||(a.kind==='link'?new URL(a.url).hostname:a.kind.toUpperCase()+' · Local version '+a.version))];
  if(inApp){
  parts.push(action('Return to app',close,'strong'),action('Go home',home));show(a.name,close,...parts);return;
  }
@@ -1330,7 +2122,9 @@ function details(a){
  }
  parts.push(action(hidden?'Show in dock':'Hide from dock',async()=>{await change(c=>c.hidden=hidden?c.hidden.filter(id=>id!==a.id):c.hidden.concat(a.id));library()}));
  if(config.custom.some(v=>v.id===a.id))parts.push(action('Remove app',()=>ask('Remove '+a.name+'?','This removes its local files and saved data. Back up first to keep them.','Remove from this device',async()=>{
- await change(c=>{c.custom=c.custom.filter(v=>v.id!==a.id);c.order=c.order.filter(x=>x!==a.id);c.hidden=c.hidden.filter(x=>x!==a.id)},s=>s.delete(stateKey(a.id)));library();
+ await change(c=>{c.custom=c.custom.filter(v=>v.id!==a.id);c.order=c.order.filter(x=>x!==a.id);c.hidden=c.hidden.filter(x=>x!==a.id);
+ if(c.iconArt)c.iconArt=c.iconArt.filter(row=>row.id!==a.id)
+ },s=>s.delete(stateKey(a.id)));library();
  },back,'danger'),'danger'));
  show(a.name,library,...parts)
 }
@@ -1484,6 +2278,7 @@ document.addEventListener('dragover',e=>{if(!active&&e.dataTransfer.types.includ
 document.addEventListener('drop',protect(async e=>{
  if(active||!e.dataTransfer.types.includes('Files'))return;
  e.preventDefault();
+ if(!backup||backup.working())return;
  const files=await readDrop(e.dataTransfer);
  if(files.length)await stage(files);else notify('Try Choose from Files or compress the folder into a ZIP.')
 }));
@@ -1560,84 +2355,78 @@ function personalise(){
  }
  show('Wallpaper & type',null,tiles,groupPhoto,help('Select several photos at once. Copies stay on this device.'),heading('Clock type'),types,group(...[false,true].map(v=>action(v?'24 hour':'12 hour',async()=>{await change(c=>c.clock24=v);personalise()},config.clock24===v?'on':''))));
 }
-const localDate=()=>new Date().toISOString().slice(0,10);
 function validState(s){
  if(!s||typeof s!=='object'||Array.isArray(s))return false;
  let bytes=0;for(const [k,v] of Object.entries(s)){if(typeof v!=='string')return false;bytes+=k.length+v.length}
  return bytes<=1048576
 }
-function validateCopy(obj){
- const bad=()=>{throw Error('Invalid JUICE OS backup. Current data kept.')};
- const c=obj?.config,id=x=>typeof x==='string'&&/^[a-f0-9]{24}$/.test(x);
+function badCopy(){throw Error('Invalid JUICE OS backup. Current data kept.')}
+function checkedBody(kind,body){
+ const binary=['pdf','zip'].includes(kind);
+ if(typeof body!=='string'||!body.length||body.length>(binary?cap*4/3:cap))badCopy();
+ if(binary){
+  if(body.length%4||!(/^[A-Za-z0-9+/]+={0,2}$/).test(body))badCopy();
+  if(kind==='pdf'?!body.startsWith('JVBERi0'):!body.startsWith('UEs'))badCopy();
+ }
+ if(kind==='local'){
+  body=perchSource(body);
+  if(!body)badCopy();
+ }
+ return body
+}
+// Metadata and the original format share one allowlist. File keys in a backup
+// can never address the destination database.
+function validateCopy(obj,metadata=false){
+ const c=obj?.config,bad=badCopy,id=x=>typeof x==='string'&&/^[a-f0-9]{24}$/.test(x);
  if(obj?.type!=='juice-os-v1'||c?.v!==1||!Array.isArray(c.custom)||!Array.isArray(c.photos)||c.photos.length>20||typeof c.clock24!=='boolean'||!['speed','mono','grotesk'].includes(c.style))bad();
- const ids=new Set(built.map(a=>a.id));
- for(const a of c.custom){
- if(!a||!id(a.id)||ids.has(a.id)||typeof a.name!=='string'||!a.name.trim()||a.name.length>38||!symbols.includes(a.icon)||!Number.isInteger(a.tint)||a.tint<0||a.tint>6)bad();
- ids.add(a.id);
- if(a.kind==='link')a.url=webURL(a.url);
- else if(['html','pdf','text','zip'].includes(a.kind)){
- for(const entry of a.previous?[a,a.previous]:[a]){
-  if(typeof entry.html!=='string'||entry.html.length>(['pdf','zip'].includes(a.kind)?cap*4/3:cap)||!Number.isSafeInteger(entry.version)||entry.version<1)bad();
-  if(a.kind==='pdf'&&!/^JVBERi0[A-Za-z0-9+/]+=*$/.test(entry.html))bad();
-  if(a.kind==='zip'&&!/^UEs[A-Za-z0-9+/]+=*$/.test(entry.html))bad();
-  delete entry.file;
+ const ids=new Set(built.map(a=>a.id)),targets=new Set(),savable=new Set(['perch']);
+ function version(a,kind){
+  if(!Number.isSafeInteger(a?.version)||a.version<1)bad();
+  const r={version:a.version,hash:typeof a.hash==='string'?a.hash:''};
+  if(metadata){if('html' in a||'file' in a)bad()}
+  else r.html=checkedBody(kind,a.html);
+  return r
  }
- }else bad()
+ function body(a){
+  const r=version(a,a.kind);
+  if(a.previous!==undefined)r.previous=version(a.previous,a.kind);
+  return r
  }
+ c.custom=c.custom.map(a=>{
+  if(!a||!id(a.id)||ids.has(a.id)||typeof a.name!=='string'||!a.name.trim()||a.name.length>38||!symbols.includes(a.icon)||!Number.isInteger(a.tint)||a.tint<0||a.tint>6)bad();
+  ids.add(a.id);
+  const {kind,name,icon,tint}=a,r={kind,id:a.id,name,icon,tint};
+  if(kind==='link')return {...r,url:webURL(a.url)};
+  if(kind==='shortcut'){pins.validate(a,targets);return {...r,target:a.target}}
+  if(!['html','pdf','text','zip'].includes(kind))bad();
+  savable.add(a.id);
+  return {...r,...body(a)}
+ });
  for(const keys of [c.order,c.hidden])if(!Array.isArray(keys)||keys.some(k=>!ids.has(k))||keys.length!==new Set(keys).size)bad();
- if(c.photos.some(p=>!p||!id(p.id)||typeof p.data!=='string'||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(p.data)))bad();
- if(!['pulse','solar','black',...c.photos.map(p=>p.id)].includes(c.paper))bad();
+ if(c.photos.some(p=>!p||!id(p.id)||typeof p.data!=='string'||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(p.data)))bad();
+ if(new Set(c.photos.map(p=>p.id)).size!==c.photos.length||!['pulse','solar','black',...c.photos.map(p=>p.id)].includes(c.paper))bad();
  if(c.perch!==undefined){
   if(c.perch?.kind!=='local')bad();
-  const portableCopy=p=>{
-   if(typeof p?.html!=='string'||p.html.length>cap||!Number.isSafeInteger(p.version)||p.version<1)bad();
-   const html=perchSource(p.html);
-   if(!html)bad();
-   return {html,version:p.version,hash:typeof p.hash==='string'?p.hash:''}
-  };
-  const local={kind:'local',...portableCopy(c.perch)};
-  if(c.perch.previous!==undefined)local.previous=portableCopy(c.perch.previous);
-  c.perch=local;
+  c.perch={kind:'local',...body(c.perch)}
  }
- if(!Array.isArray(obj.states)||obj.states.some(([key,s])=>!ids.has(key)||!validState(s)))bad();
+ if(c.iconArt!==undefined)window.JuiceIconStore.validate(c.iconArt,ids);
+ const seen=new Set();
+ if(!Array.isArray(obj.states))bad();
+ for(const pair of obj.states){
+  if(!Array.isArray(pair)||pair.length!==2||!savable.has(pair[0])||seen.has(pair[0])||!validState(pair[1]))bad();
+  seen.add(pair[0])
+ }
  if(obj.desk!==null)obj.desk=window.checkDeskBackup(obj.desk);
  return obj
 }
-async function exportAll(){
- const states=[];
- for(const a of all()){
- if(a.kind==='desk'||a.kind==='link')continue;
- const r=await read(stateKey(a.id));if(r)states.push([a.id,r.value])
- }
- const desk=JSON.parse(localStorage.getItem('juice.os.github.desk.v2')||localStorage.getItem('juice.os.github.desk.sample.v1')||'null');
- const catalog=structuredClone(config);
- for(const entry of filesIn(catalog))entry.html=await read(entry.file);
- const json=JSON.stringify(validateCopy({type:'juice-os-v1',config:catalog,states,desk}));
- if(new Blob([json]).size>500e6)throw Error('Export is over 500 MB. Save individual apps to Files first.');
- download(json,'JUICE-OS-'+localDate()+'.json');notify('Check Files for the private backup.');
-}
-async function restoreAll(f){
- if(f.size>500e6)throw Error('This backup exceeds 500 MB.');
- let o;try{o=validateCopy(JSON.parse(await f.text()))}catch{throw Error('Invalid JUICE OS backup. No changes made.')}
- ask('Restore this backup?',o.config.custom.length+' added apps and '+o.config.photos.length+' photos. Replaces your dock, data and Message Desk. Restored HTML runs only when you open it. Use your own trusted backup.','Replace local copy',async()=>{
- const key='juice.os.github.desk.v2',old=localStorage.getItem(key);
- const swap=v=>v===null?localStorage.removeItem(key):localStorage.setItem(key,v);
- swap(o.desk?JSON.stringify(o.desk):null);
- try{
- const c=o.config;c.rev=config.rev+1;
- await tx(true,(s,t)=>{verify(s,t);s.clear();writeCatalog(s,c,true);for(const [id,value] of o.states)s.put({rev:Date.now(),value},stateKey(id))});
- config=c
- }catch(e){swap(old);throw e}
- render();close();notify('Restored on this device.')
- },settings,'danger')
-}
 function settings(){
+ if(!backup)return notify('Device storage unavailable or still opening. Try again in a moment.');
  show('Settings',null,action('My apps',library,'','grid'),action('Wallpaper & type',personalise,'','photo'),
- action('Installation & updates',install,'','update'),heading('Private backup'),
- help('Includes Message Desk, apps, documents, saves and wallpapers. Website data stays on its own site. Backups are unencrypted. Keep them in a private folder. Other web apps on the same domain can access browser storage. For sensitive data use the private edition or Folio.'),
- group(action('Back up to Files',exportAll,'strong','download'),action('Restore',()=>pick('.json,application/json',restoreAll))),
- help('The Home Screen app and Safari can have separate data. Use the same icon each time. Removing the app or clearing website data can erase local saves.'),
- heading('JUICE OS 1.1 · '+(window.JUICE_REV||'Local').slice(0,8)));
+ action('Installation & updates',install,'','update'),heading('Backups'),
+ group(action('Back up to Files',backup.create,'strong','download'),action('Verify or restore',backup.choose)),
+ help('Full backup includes Message Desk, app saves, documents, shortcuts and wallpapers. Website data and Apple Shortcut actions stay outside JUICE OS.'),
+ help('The password protects the exported file only. Live saves remain accessible to scripts on this origin and can be erased under storage pressure. Keep a verified copy elsewhere.'),
+ heading('JUICE OS 1.1 · Backup edition · '+(window.JUICE_REV||'Local').slice(0,8)));
 }
 function install(){
  const stand=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
@@ -1656,14 +2445,26 @@ $('library').onclick=library;$('wall').onclick=personalise;$('settings').onclick
 $('dismiss').onclick=close;$('closeApp').onclick=protect(home);$('more').onclick=()=>details(active);
 modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&active&&!document.querySelector('dialog[open]'))home()});
-render();setInterval(tick,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+$('home').inert=true;render();setInterval(tick,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 (async()=>{
- try{await openDB();const saved=await read('cfg');if(saved){config=saved;render()}}
- catch{notify('App storage unavailable. Use Safari or Folio.')}
+ try{
+  await openDB();
+  const engine=window.createJuiceBackup({read,tx,uid,filesIn,stateKey,validateCopy,validState,checkedBody,
+    defaults,config:()=>config,apply:next=>{config=next;render()},all,show,action,group,heading,help,$el,
+    modal,panel,pick,settings,download,close,notify});
+  await engine.recover();
+  const saved=await read('cfg');if(saved){config=saved;render()}
+  backup=engine;$('home').inert=false;
+ }
+ catch(e){
+  show('Storage unavailable',null,help(e.message||'Device storage could not open.'),
+   help('Close other JUICE OS windows. Use a viewer with IndexedDB and local storage enabled.'),
+   action('Try again',()=>location.reload(),'strong'))
+ }
 })();
 })();
 </script>
-<script>window.JUICE_REV="ff47910057e36628";
+<script>window.JUICE_REV="ae72fec193ba1ac2";
 // Based on JUICE Scanner's channel check. A valid cache must match this screen's release.
 (() => {
  const label=document.getElementById('offlabel'),btn=document.getElementById('offline');

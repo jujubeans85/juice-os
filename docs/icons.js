@@ -26,9 +26,13 @@
  scanner:'<g stroke="currentColor" fill="none" stroke-width="5.5" stroke-linecap="round"><path d="M19 35V21h14m34 0h14v14M19 65v14h14m34 0h14V65"/><path stroke-linecap="butt" stroke-width="4" d="M29 34v33m9-33v33m15-33v33m6-33v33m12-33v33"/><path stroke-width="2" d="M44 34v33m21-33v33"/></g><path stroke="#b4ffe3" stroke-width="4.5" d="M12 51h76"/><path stroke="#141320" stroke-width="2" d="M12 50h76"/>',
  card:'<g transform="rotate(-16 50 50)"><rect x="17" y="22" width="46" height="58" rx="6" fill="#26172b"/></g><g transform="rotate(11 56 51)"><rect x="32" y="19" width="45" height="61" rx="5" fill="#fffcde"/><path fill="#ff5243" d="M54 43c-8-10-21 2 0 16 22-14 8-26 0-16Z"/><circle cx="40" cy="28" r="2.5" fill="#ff5343"/><circle cx="69" cy="71" r="2.5" fill="#ff5343"/></g>'
  };
- window.appIcon=(a)=>{
+ window.appIcon=(a,image)=>{
  const p=document.createElement('span');p.className='tile t'+a.tint;
- p.innerHTML=Object.hasOwn(art,a.icon)?'<svg aria-hidden="true" viewBox="0 0 100 100" fill="currentColor">'+art[a.icon]+'</svg>':glyph(a.icon);
+ if(image){
+  const img=document.createElement('img');img.alt='';img.src=image;
+  img.onerror=()=>p.replaceWith(window.appIcon(a));p.append(img);
+ }else p.innerHTML=Object.hasOwn(art,a.icon)?'<svg aria-hidden="true" viewBox="0 0 100 100" fill="currentColor">'+art[a.icon]+'</svg>':glyph(a.icon);
+ if(a.kind==='shortcut'){const mark=document.createElement('i');mark.innerHTML=glyph('bolt');p.append(mark)}
  if(a.kind==='link'){const badge=document.createElement('i');badge.innerHTML=glyph('web');p.append(badge)}
  return p;
  };

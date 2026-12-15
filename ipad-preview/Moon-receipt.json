@@ -1,0 +1,25 @@
+{
+  "type": "juice-os-receipt-v1",
+  "verifiedAt": "2026-12-15T03:09:49.156Z",
+  "format": "JOSARCH-1",
+  "bytes": 788,
+  "algorithm": "SHA-256 of concatenated binary SHA-256 digests of sequential 1 MiB slices",
+  "fingerprint": "606c23dd752c31d5a633f312236300f308f11d533526e301998e7065c38a5d2e",
+  "checks": {
+    "matchedPreparedFile": true,
+    "authenticated": true,
+    "structure": true,
+    "restored": false
+  },
+  "contents": {
+    "scope": "single",
+    "created": "2026-12-15T03:09:48.738Z",
+    "items": 1,
+    "files": 1,
+    "saves": 0,
+    "wallpapers": 0,
+    "icons": 0,
+    "shortcuts": 0,
+    "messageDesk": false
+  }
+}

@@ -1,4 +1,4 @@
-JUICE OS   /   FOLIO EDITION
+JUICE OS   /   OFFLINE BACKUP EDITION
 
 Save JUICE-OS.html in Files and import it in Folio. Open that same entry each time. The file includes the launcher, a blank Message Desk, wallpapers and fonts. You can keep network access off. A globe indicates a separate website.
 
@@ -8,6 +8,10 @@ Tap Add app to select your own trusted local files. A ZIP should include a self-
 
 Tap the picture icon for backgrounds and clock fonts. Use My apps and the three dots to rename, arrange or update. Choose Install update to preserve your saves. Keep the same storage keys between versions.
 
-Use Settings and Back up to Files before updates, removal or switching between Folio and Safari. Use Restore in the other copy. This replaces its local content. Backups contain readable private data. Keep them in a private folder. Folio and the installed web app have separate local saves.
+Use Settings → Back up to Files. Set a strong, unique password and keep it separately. Choose Full collection for a baseline or one item for a smaller encrypted backup. Tap Prepare backup and Save to Files. Tap Verify saved file and choose the actual saved copy. Enter the password and save your receipt. Keep an independent copy on another drive.
+
+Use Settings → Verify or restore to open an encrypted file or an original JUICE OS JSON backup. Full restore replaces this installation only after Review restore and final confirmation. A one-item restore can add an item or replace one matching ID. Save newer work first and close all other windows.
+
+The password protects only the exported .juice file. Live storage, readable JSON and the Desk's own JSON export are outside that protection. The password cannot be reset. Use a trusted viewer with Web Crypto, IndexedDB, local storage and working file controls. Test save, reopen and offline recovery before trusting any new host. Separate installations can have separate storage.
 
 Message Desk can restore the original Message Desk pilot JSON. It never sends messages or changes phone automations.

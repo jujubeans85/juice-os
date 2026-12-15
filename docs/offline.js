@@ -1,4 +1,4 @@
-window.JUICE_REV="ff47910057e36628";
+window.JUICE_REV="ae72fec193ba1ac2";
 // Based on JUICE Scanner's channel check. A valid cache must match this screen's release.
 (() => {
  const label=document.getElementById('offlabel'),btn=document.getElementById('offline');

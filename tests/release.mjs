@@ -54,7 +54,7 @@ test('Folio edition bundles all dependencies with parseable scripts',()=>{
  assert.equal(txt.match(/data:font\/woff;base64,/g).length,4);
  assert.doesNotMatch(txt,/<script src=|<link rel="stylesheet"|url\(pulse.webp\)/);
  let n=0;for(const m of txt.matchAll(/<script>([\s\S]*?)<\/script>/g)){new vm.Script(m[1]);n++}
- assert.equal(n,8)
+ assert.equal(n,11)
 });
 test('web and Folio releases exclude private app payloads and only use scoped URLs',()=>{
  const registry=dist('registry.js').toString();

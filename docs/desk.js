@@ -266,7 +266,7 @@ window.mountDesk = function mountDesk(root) {
         const list=notesThisWeek().filter(v=>!v.approved);
         return modal('Approve '+list.length+' drafts?','','This marks all remaining drafts for '+p.name+' in the selected week as approved. No messages are sent.','Approve',()=>{list.forEach(v=>v.approved=true);save()});
       }
-      case 'backup': return modal('Back up desk?','','This saves a plain JSON file with everyone’s nicknames and messages. Keep it private.','Download',backUp);
+      case 'backup': return modal('Back up desk?','','This JSON file is readable by anyone with a copy. For encryption, use Home → Settings → Back up to Files and select Message Desk.','Download',backUp);
       case 'restore': return file.click();
       case 'cancel': return dialog.close();
       case 'blank': return modal('Start blank?','','This removes all four profiles and their notes, including pins. Back up first to keep a copy.','Start blank',()=>{state=blank();save(true)});

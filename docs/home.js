@@ -2,13 +2,14 @@
 'use strict';
 const $=id=>document.getElementById(id), modal=$('modal'),panel=$('panel'),cap=12*1024*1024;
 const built=window.JUICE_APPS,portable=window.JUICE_FILE===true;
+const pins=window.JuicePins;
 const $el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
 const group=(...kids)=>{const e=$el('div','hrow');e.append(...kids);return e};
 const action=(label,fn,cls='',ico='')=>{const b=$el('button','ctl '+cls);b.type='button';if(ico)b.innerHTML=glyph(ico);if(label)b.append(label);b.onclick=protect(fn);return b};
 const iconButton=(label,fn,icon)=>{const b=action('',fn,'round',icon);b.ariaLabel=label;b.title=label;return b};
 const help=t=>$el('p','',t), heading=t=>$el('h3','',t);
 const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>n.toString(16).padStart(2,'0')).join('');
-let db,apps,active,cleanup,toastTimer;
+let db,apps,active,cleanup,toastTimer,backup;
 const defaults=()=>({v:1,custom:[],order:[],hidden:[],style:'grotesk',clock24:false,paper:'pulse',photos:[],rev:0});
 let config=defaults();
 function notify(msg){
@@ -37,7 +38,7 @@ function verify(s,t){
  const q=s.get('cfg');q.onsuccess=()=>{if((q.result?.rev??0)!==config.rev)t.abort()};
 }
 // Only metadata is read at launch. App bodies have their own keys, independent of user data.
-const filesIn=c=>c.custom.concat(c.perch?[c.perch]:[]).flatMap(a=>a.kind==='link'?[]:a.previous?[a,a.previous]:[a]);
+const filesIn=c=>c.custom.concat(c.perch?[c.perch]:[]).flatMap(a=>a.kind==='link'||a.kind==='shortcut'?[]:a.previous?[a,a.previous]:[a]);
 function writeCatalog(store,next,reset=false){
  const keep=new Set();
  for(const a of filesIn(next)){
@@ -60,7 +61,7 @@ async function change(fn,extra){
  config=next;render()
  }finally{busy=false}
 }
-function close(){modal.close();panel.replaceChildren()}
+function close(){if(backup?.working())return;modal.close();panel.replaceChildren()}
 function show(title,back,...parts){
  $('toast').hidden=true;
  $('title').textContent=title;$('previous').hidden=!back;$('previous').onclick=back?protect(back):null;
@@ -69,7 +70,7 @@ function show(title,back,...parts){
 }
 const ask=(title,txt,label,fn,back,cls='strong')=>show(title,back,help(txt),action(label,fn,cls),action('Cancel',back||close));
 function download(content,filename,type='application/json'){
- const a=$el('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=filename;
+ const a=$el('a');a.href=URL.createObjectURL(content instanceof Blob?content:new Blob([content],{type}));a.download=filename;
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 }
 function pick(accept,fn,multiple=false,folder=false){
@@ -90,13 +91,17 @@ function arranged(){
  const list=all(),sorted=config.order.map(id=>list.find(a=>a.id===id)).filter(Boolean);
  return sorted.concat(list.filter(a=>!sorted.includes(a)));
 }
+// Keep symbols, tints and the app registry independent of device artwork.
+const artwork=id=>config.iconArt?.find(row=>row.id===id);
+const tile=a=>appIcon(a,artwork(a.id)?.current);
 function render(){
  apps=arranged().filter(a=>!config.hidden.includes(a.id));
  const dock=$('dock');dock.replaceChildren();
  for(const app of apps){
  const launch=$el('button','launch');
- launch.append(appIcon(app),$el('span','',app.name));
- launch.title=app.kind==='link'?app.name+' · Website':app.name;
+ launch.append(tile(app),$el('span','',app.name));
+ launch.title=app.kind==='link'?app.name+' · Website':app.kind==='shortcut'?app.name+' · Run '+app.target:app.name;
+ if(app.kind==='shortcut')launch.dataset.pin=app.id;
  launch.setAttribute('aria-label',launch.title);launch.onclick=protect(()=>launchApp(app));dock.append(launch);
  }
  const add=$el('button','launch'),plus=$el('span','tile add');plus.innerHTML=glyph('plus');
@@ -141,6 +146,10 @@ function perchPicker(){
  show('Perch Studio',null,help('Install your private portable app from Files. Select Perch_Studio.html, its ZIP or your original JUICE-OS.html. Your collection stays on this device.'),action('Choose from Files',()=>pick('.html,.htm,.zip',loadPerch),'strong','folder'));
 }
 async function launchApp(a){
+ if(a.kind==='shortcut'){
+  // Only a user's tap can reach this branch. Stay in this view on return.
+  const link=$el('a');link.href=pins.url(a.target);document.body.append(link);link.click();link.remove();return;
+ }
  if(a.kind==='local'&&!a.file)return perchPicker();
  if(a.kind==='link'){
   if(navigator.onLine===false)return notify('This shortcut opens a website. Reconnect to use it.');
@@ -175,9 +184,9 @@ function library(){
  list.replaceChildren();for(const a of arranged()){
  if(!a.name.toLowerCase().includes(filter.value.toLowerCase()))continue;
  const row=$el('div','item'),open=$el('button','run'),text=$el('span');
- const desc=a.kind==='link'?'Website':a.kind==='local'?(a.file?'Offline · v'+a.version:'Install from Files'):a.file?a.kind.toUpperCase()+' · v'+a.version:a.kind==='desk'?'Offline · v'+a.version:'Offline · Portable';
+ const desc=a.kind==='shortcut'?'Apple Shortcut · '+a.target:a.kind==='link'?'Website':a.kind==='local'?(a.file?'Offline · v'+a.version:'Install from Files'):a.file?a.kind.toUpperCase()+' · v'+a.version:a.kind==='desk'?'Offline · v'+a.version:'Offline · Portable';
  text.append($el('b','',a.name),$el('small','',(config.hidden.includes(a.id)?'Hidden · ':'')+desc));
- open.append(appIcon(a),text);open.onclick=protect(()=>launchApp(a));row.append(open,iconButton(a.name+' options',()=>details(a),'more'));list.append(row);
+ open.append(tile(a),text);open.onclick=protect(()=>launchApp(a));row.append(open,iconButton(a.name+' options',()=>details(a),'more'));list.append(row);
  }
  if(!list.children.length)list.append(help('No matching apps.'));
  }
@@ -185,7 +194,7 @@ function library(){
 }
 function details(a){
  const inApp=!!active,hidden=config.hidden.includes(a.id);
- const parts=[help(a.detail||(a.kind==='link'?new URL(a.url).hostname:a.kind.toUpperCase()+' · Local version '+a.version))];
+ const parts=[help(a.kind==='shortcut'?'Runs “'+a.target+'” in Apple Shortcuts. Removing this tile keeps the original.':a.detail||(a.kind==='link'?new URL(a.url).hostname:a.kind.toUpperCase()+' · Local version '+a.version))];
  if(inApp){
  parts.push(action('Return to app',close,'strong'),action('Go home',home));show(a.name,close,...parts);return;
  }
@@ -208,7 +217,9 @@ function details(a){
  }
  parts.push(action(hidden?'Show in dock':'Hide from dock',async()=>{await change(c=>c.hidden=hidden?c.hidden.filter(id=>id!==a.id):c.hidden.concat(a.id));library()}));
  if(config.custom.some(v=>v.id===a.id))parts.push(action('Remove app',()=>ask('Remove '+a.name+'?','This removes its local files and saved data. Back up first to keep them.','Remove from this device',async()=>{
- await change(c=>{c.custom=c.custom.filter(v=>v.id!==a.id);c.order=c.order.filter(x=>x!==a.id);c.hidden=c.hidden.filter(x=>x!==a.id)},s=>s.delete(stateKey(a.id)));library();
+ await change(c=>{c.custom=c.custom.filter(v=>v.id!==a.id);c.order=c.order.filter(x=>x!==a.id);c.hidden=c.hidden.filter(x=>x!==a.id);
+ if(c.iconArt)c.iconArt=c.iconArt.filter(row=>row.id!==a.id)
+ },s=>s.delete(stateKey(a.id)));library();
  },back,'danger'),'danger'));
  show(a.name,library,...parts)
 }
@@ -362,6 +373,7 @@ document.addEventListener('dragover',e=>{if(!active&&e.dataTransfer.types.includ
 document.addEventListener('drop',protect(async e=>{
  if(active||!e.dataTransfer.types.includes('Files'))return;
  e.preventDefault();
+ if(!backup||backup.working())return;
  const files=await readDrop(e.dataTransfer);
  if(files.length)await stage(files);else notify('Try Choose from Files or compress the folder into a ZIP.')
 }));
@@ -438,84 +450,78 @@ function personalise(){
  }
  show('Wallpaper & type',null,tiles,groupPhoto,help('Select several photos at once. Copies stay on this device.'),heading('Clock type'),types,group(...[false,true].map(v=>action(v?'24 hour':'12 hour',async()=>{await change(c=>c.clock24=v);personalise()},config.clock24===v?'on':''))));
 }
-const localDate=()=>new Date().toISOString().slice(0,10);
 function validState(s){
  if(!s||typeof s!=='object'||Array.isArray(s))return false;
  let bytes=0;for(const [k,v] of Object.entries(s)){if(typeof v!=='string')return false;bytes+=k.length+v.length}
  return bytes<=1048576
 }
-function validateCopy(obj){
- const bad=()=>{throw Error('Invalid JUICE OS backup. Current data kept.')};
- const c=obj?.config,id=x=>typeof x==='string'&&/^[a-f0-9]{24}$/.test(x);
+function badCopy(){throw Error('Invalid JUICE OS backup. Current data kept.')}
+function checkedBody(kind,body){
+ const binary=['pdf','zip'].includes(kind);
+ if(typeof body!=='string'||!body.length||body.length>(binary?cap*4/3:cap))badCopy();
+ if(binary){
+  if(body.length%4||!(/^[A-Za-z0-9+/]+={0,2}$/).test(body))badCopy();
+  if(kind==='pdf'?!body.startsWith('JVBERi0'):!body.startsWith('UEs'))badCopy();
+ }
+ if(kind==='local'){
+  body=perchSource(body);
+  if(!body)badCopy();
+ }
+ return body
+}
+// Metadata and the original format share one allowlist. File keys in a backup
+// can never address the destination database.
+function validateCopy(obj,metadata=false){
+ const c=obj?.config,bad=badCopy,id=x=>typeof x==='string'&&/^[a-f0-9]{24}$/.test(x);
  if(obj?.type!=='juice-os-v1'||c?.v!==1||!Array.isArray(c.custom)||!Array.isArray(c.photos)||c.photos.length>20||typeof c.clock24!=='boolean'||!['speed','mono','grotesk'].includes(c.style))bad();
- const ids=new Set(built.map(a=>a.id));
- for(const a of c.custom){
- if(!a||!id(a.id)||ids.has(a.id)||typeof a.name!=='string'||!a.name.trim()||a.name.length>38||!symbols.includes(a.icon)||!Number.isInteger(a.tint)||a.tint<0||a.tint>6)bad();
- ids.add(a.id);
- if(a.kind==='link')a.url=webURL(a.url);
- else if(['html','pdf','text','zip'].includes(a.kind)){
- for(const entry of a.previous?[a,a.previous]:[a]){
-  if(typeof entry.html!=='string'||entry.html.length>(['pdf','zip'].includes(a.kind)?cap*4/3:cap)||!Number.isSafeInteger(entry.version)||entry.version<1)bad();
-  if(a.kind==='pdf'&&!/^JVBERi0[A-Za-z0-9+/]+=*$/.test(entry.html))bad();
-  if(a.kind==='zip'&&!/^UEs[A-Za-z0-9+/]+=*$/.test(entry.html))bad();
-  delete entry.file;
+ const ids=new Set(built.map(a=>a.id)),targets=new Set(),savable=new Set(['perch']);
+ function version(a,kind){
+  if(!Number.isSafeInteger(a?.version)||a.version<1)bad();
+  const r={version:a.version,hash:typeof a.hash==='string'?a.hash:''};
+  if(metadata){if('html' in a||'file' in a)bad()}
+  else r.html=checkedBody(kind,a.html);
+  return r
  }
- }else bad()
+ function body(a){
+  const r=version(a,a.kind);
+  if(a.previous!==undefined)r.previous=version(a.previous,a.kind);
+  return r
  }
+ c.custom=c.custom.map(a=>{
+  if(!a||!id(a.id)||ids.has(a.id)||typeof a.name!=='string'||!a.name.trim()||a.name.length>38||!symbols.includes(a.icon)||!Number.isInteger(a.tint)||a.tint<0||a.tint>6)bad();
+  ids.add(a.id);
+  const {kind,name,icon,tint}=a,r={kind,id:a.id,name,icon,tint};
+  if(kind==='link')return {...r,url:webURL(a.url)};
+  if(kind==='shortcut'){pins.validate(a,targets);return {...r,target:a.target}}
+  if(!['html','pdf','text','zip'].includes(kind))bad();
+  savable.add(a.id);
+  return {...r,...body(a)}
+ });
  for(const keys of [c.order,c.hidden])if(!Array.isArray(keys)||keys.some(k=>!ids.has(k))||keys.length!==new Set(keys).size)bad();
- if(c.photos.some(p=>!p||!id(p.id)||typeof p.data!=='string'||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(p.data)))bad();
- if(!['pulse','solar','black',...c.photos.map(p=>p.id)].includes(c.paper))bad();
+ if(c.photos.some(p=>!p||!id(p.id)||typeof p.data!=='string'||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(p.data)))bad();
+ if(new Set(c.photos.map(p=>p.id)).size!==c.photos.length||!['pulse','solar','black',...c.photos.map(p=>p.id)].includes(c.paper))bad();
  if(c.perch!==undefined){
   if(c.perch?.kind!=='local')bad();
-  const portableCopy=p=>{
-   if(typeof p?.html!=='string'||p.html.length>cap||!Number.isSafeInteger(p.version)||p.version<1)bad();
-   const html=perchSource(p.html);
-   if(!html)bad();
-   return {html,version:p.version,hash:typeof p.hash==='string'?p.hash:''}
-  };
-  const local={kind:'local',...portableCopy(c.perch)};
-  if(c.perch.previous!==undefined)local.previous=portableCopy(c.perch.previous);
-  c.perch=local;
+  c.perch={kind:'local',...body(c.perch)}
  }
- if(!Array.isArray(obj.states)||obj.states.some(([key,s])=>!ids.has(key)||!validState(s)))bad();
+ if(c.iconArt!==undefined)window.JuiceIconStore.validate(c.iconArt,ids);
+ const seen=new Set();
+ if(!Array.isArray(obj.states))bad();
+ for(const pair of obj.states){
+  if(!Array.isArray(pair)||pair.length!==2||!savable.has(pair[0])||seen.has(pair[0])||!validState(pair[1]))bad();
+  seen.add(pair[0])
+ }
  if(obj.desk!==null)obj.desk=window.checkDeskBackup(obj.desk);
  return obj
 }
-async function exportAll(){
- const states=[];
- for(const a of all()){
- if(a.kind==='desk'||a.kind==='link')continue;
- const r=await read(stateKey(a.id));if(r)states.push([a.id,r.value])
- }
- const desk=JSON.parse(localStorage.getItem('juice.os.github.desk.v2')||localStorage.getItem('juice.os.github.desk.sample.v1')||'null');
- const catalog=structuredClone(config);
- for(const entry of filesIn(catalog))entry.html=await read(entry.file);
- const json=JSON.stringify(validateCopy({type:'juice-os-v1',config:catalog,states,desk}));
- if(new Blob([json]).size>500e6)throw Error('Export is over 500 MB. Save individual apps to Files first.');
- download(json,'JUICE-OS-'+localDate()+'.json');notify('Check Files for the private backup.');
-}
-async function restoreAll(f){
- if(f.size>500e6)throw Error('This backup exceeds 500 MB.');
- let o;try{o=validateCopy(JSON.parse(await f.text()))}catch{throw Error('Invalid JUICE OS backup. No changes made.')}
- ask('Restore this backup?',o.config.custom.length+' added apps and '+o.config.photos.length+' photos. Replaces your dock, data and Message Desk. Restored HTML runs only when you open it. Use your own trusted backup.','Replace local copy',async()=>{
- const key='juice.os.github.desk.v2',old=localStorage.getItem(key);
- const swap=v=>v===null?localStorage.removeItem(key):localStorage.setItem(key,v);
- swap(o.desk?JSON.stringify(o.desk):null);
- try{
- const c=o.config;c.rev=config.rev+1;
- await tx(true,(s,t)=>{verify(s,t);s.clear();writeCatalog(s,c,true);for(const [id,value] of o.states)s.put({rev:Date.now(),value},stateKey(id))});
- config=c
- }catch(e){swap(old);throw e}
- render();close();notify('Restored on this device.')
- },settings,'danger')
-}
 function settings(){
+ if(!backup)return notify('Device storage unavailable or still opening. Try again in a moment.');
  show('Settings',null,action('My apps',library,'','grid'),action('Wallpaper & type',personalise,'','photo'),
- action('Installation & updates',install,'','update'),heading('Private backup'),
- help('Includes Message Desk, apps, documents, saves and wallpapers. Website data stays on its own site. Backups are unencrypted. Keep them in a private folder. Other web apps on the same domain can access browser storage. For sensitive data use the private edition or Folio.'),
- group(action('Back up to Files',exportAll,'strong','download'),action('Restore',()=>pick('.json,application/json',restoreAll))),
- help('The Home Screen app and Safari can have separate data. Use the same icon each time. Removing the app or clearing website data can erase local saves.'),
- heading('JUICE OS 1.1 · '+(window.JUICE_REV||'Local').slice(0,8)));
+ action('Installation & updates',install,'','update'),heading('Backups'),
+ group(action('Back up to Files',backup.create,'strong','download'),action('Verify or restore',backup.choose)),
+ help('Full backup includes Message Desk, app saves, documents, shortcuts and wallpapers. Website data and Apple Shortcut actions stay outside JUICE OS.'),
+ help('The password protects the exported file only. Live saves remain accessible to scripts on this origin and can be erased under storage pressure. Keep a verified copy elsewhere.'),
+ heading('JUICE OS 1.1 · Backup edition · '+(window.JUICE_REV||'Local').slice(0,8)));
 }
 function install(){
  const stand=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
@@ -534,9 +540,21 @@ $('library').onclick=library;$('wall').onclick=personalise;$('settings').onclick
 $('dismiss').onclick=close;$('closeApp').onclick=protect(home);$('more').onclick=()=>details(active);
 modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&active&&!document.querySelector('dialog[open]'))home()});
-render();setInterval(tick,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+$('home').inert=true;render();setInterval(tick,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 (async()=>{
- try{await openDB();const saved=await read('cfg');if(saved){config=saved;render()}}
- catch{notify('App storage unavailable. Use Safari or Folio.')}
+ try{
+  await openDB();
+  const engine=window.createJuiceBackup({read,tx,uid,filesIn,stateKey,validateCopy,validState,checkedBody,
+    defaults,config:()=>config,apply:next=>{config=next;render()},all,show,action,group,heading,help,$el,
+    modal,panel,pick,settings,download,close,notify});
+  await engine.recover();
+  const saved=await read('cfg');if(saved){config=saved;render()}
+  backup=engine;$('home').inert=false;
+ }
+ catch(e){
+  show('Storage unavailable',null,help(e.message||'Device storage could not open.'),
+   help('Close other JUICE OS windows. Use a viewer with IndexedDB and local storage enabled.'),
+   action('Try again',()=>location.reload(),'strong'))
+ }
 })();
 })();
