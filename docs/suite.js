@@ -10,6 +10,20 @@
    }catch{return false}
   });
  }
+ function validPacket(packet){
+  if(!packet)return false;
+  const {links,rows}=packet;
+  if(rows===undefined)return validLinks(links);
+  if(!Array.isArray(rows)||!rows.length||rows.length>200||!Array.isArray(links)||
+     (links.length && !validLinks(links)))return false;
+  const ordered=new Set();
+  for(const row of rows){
+   if(!row||typeof row.artist!=='string'||row.artist.length>350||typeof row.title!=='string'||
+      row.title.length>350||typeof row.url!=='string')return false;
+   if(row.url)ordered.add(row.url);
+  }
+  return ordered.size===links.length && [...ordered].every((url,i)=>url===links[i]);
+ }
  function mount(area,app,transfer,open,notice){
   if(!window.JUICE_APPS.includes(app)||app.kind!=='suite'||!/^[a-z0-9-]+$/.test(app.id))throw Error('Unknown built-in app.');
   const url=new URL('apps/'+app.id+'/index.html',document.baseURI);
@@ -27,14 +41,14 @@
   function receive(e){
    if(closed||leaving||e.source!==frame.contentWindow||e.origin!==location.origin||!e.data)return;
    try{if(frame.contentWindow.location.pathname!==url.pathname)return}catch{return}
-   const {type,links,bytes}=e.data;
+   const {type,links,rows,bytes}=e.data;
    if(app.id==='scan'&&type==='juice:links'){
-    if(!validLinks(links))return notice('Choose up to 200 complete links without login details.');
-    leaving=true;open('cans',{links});
+    if(!validPacket({links,rows}))return notice('Check the Scanner batch. Cans takes up to 200 rows.');
+    leaving=true;open('cans',{links,rows});
    }else if(app.id==='beeps'&&type==='juice:track'&&bytes instanceof ArrayBuffer&&bytes.byteLength&&bytes.byteLength<=12000000){
     leaving=true;open('brush',{bytes});
-   }else if(app.id==='cans'&&type==='juice:cans-ready'&&validLinks(transfer?.links)){
-    e.source.postMessage({type:'juice:batch',links:transfer.links},location.origin);
+   }else if(app.id==='cans'&&type==='juice:cans-ready'&&validPacket(transfer)){
+    e.source.postMessage({type:'juice:batch',links:transfer.links,rows:transfer.rows},location.origin);
     transfer=null;
    }else if(app.id==='brush'&&type==='juice:brush-ready'&&transfer?.bytes){
     const {bytes}=transfer;

@@ -32,7 +32,18 @@
   <section class="sign sign-mid launcher-card" aria-label="Drop link here">
     <span class="kicker">STEP 1 + 2 + 3</span>
     <h2>DROP YOUR BATCH</h2>
-    <p>30 links? Easy. Up to 200 at once.</p>
+    <p id="batch-intro">30 links? Easy. Up to 200 at once.</p>
+    <section id="scan-receipt" hidden aria-label="Juice Scanner results">
+      <strong id="scan-count" role="status"></strong>
+      <details id="scan-gaps" hidden>
+        <summary id="scan-gap-count"></summary>
+        <ol id="scan-gap-list"></ol>
+        <p>Optional device search checks missing credits on YouTube and SoundCloud. Only exact matches join your list.</p>
+        <button type="button" class="copy-btn" id="copy-find">Copy search command</button>
+        <p id="find-instructions" role="status">Run in a-Shell with yt-dlp. This searches metadata only. If it copies results, replace the URL list below with the clipboard.</p>
+        <textarea id="find-command" hidden readonly rows="4" aria-label="Search command"></textarea>
+      </details>
+    </section>
 
     <label for="source-url" class="helper-note input-label">Paste full URLs, one per line</label>
     <textarea aria-describedby="batch-status batch-errors" id="source-url" wrap="off" style="white-space:pre;overflow-x:auto" rows="8" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="https://…&#10;https://…&#10;Paste up to 200 links here"></textarea>
@@ -96,7 +107,8 @@ If shell gets weird, cancel and return to prompt before pasting again</code>
 <div role="status" class="toast" id="toast">ready</div>
 
 <script src="command-builder.js?v=20261209-ashell2"></script>
-<script src="main.js?v=20261209-ashell2"></script>
+<script src="find-recordings.js"></script>
+<script src="main.js?v=20261218-scan"></script>
 </body>
 </html>
 

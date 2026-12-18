@@ -186,11 +186,45 @@ function bootChlomimCommandHelper() {
 window.addEventListener('load', bootChlomimCommandHelper);
 
 
+function showScannerRows(rows) {
+  const el=id=>document.getElementById(id);
+  el('batch-intro').hidden=true;
+  el('scan-receipt').hidden=false;
+  const gaps=rows.filter(row=>!row.url);
+  el('scan-count').textContent='Juice Scanner · '+(rows.length-gaps.length)+' of '+rows.length+' tracks linked';
+  if(!gaps.length)return;
+  el('scan-gaps').hidden=false;
+  el('scan-gaps').open=gaps.length===rows.length;
+  el('scan-gap-count').textContent=gaps.length+' unmatched · review or search on device';
+  rows.forEach((row,i)=>{
+    if(row.url)return;
+    const item=document.createElement('li');
+    item.value=i+1;
+    item.textContent=[row.artist||'Artist missing',row.title||'Title missing'].join(' — ');
+    el('scan-gap-list').append(item);
+  });
+  el('copy-find').onclick=async()=>{
+    let command;
+    try{command=JuiceFind.command(rows);}
+    catch(err){el('find-instructions').textContent=err.message;return;}
+    try{
+      await navigator.clipboard.writeText(command);
+      showToast('Search copied. Paste in a-Shell.');
+    }catch{
+      const field=el('find-command');field.hidden=false;field.value=command;field.focus();field.select();
+      showToast('Select and copy the search command.');
+    }
+  };
+}
+
 // No clipboard read or script execution. Review the links before copying a command.
 window.addEventListener('message', event=>{
   if(parent===window || event.source!==parent || event.origin!==location.origin || event.data?.type!=='juice:batch')return;
   const links=event.data.links;
-  if(!Array.isArray(links)||!links.length||links.length>200||links.some(x=>typeof x!=='string'||/\s/.test(x)))return;
+  if(!Array.isArray(links)||links.length>200||links.some(x=>typeof x!=='string'||/\s/.test(x)))return;
+  const rows=event.data.rows;
+  if(Array.isArray(rows)&&rows.length && rows.length<=200)showScannerRows(rows);
+  if(!links.length)return;
   const next=[sourceInput.value.trim(),...links].filter(Boolean).join('\n');
   const batch=CansCommands.inspect(next);
   if(batch.errors.length){showToast('Check existing entries and the batch size.');return;}

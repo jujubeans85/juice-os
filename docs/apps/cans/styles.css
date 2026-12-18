@@ -288,3 +288,11 @@ button:not(:disabled) { cursor:pointer; }
 button:disabled { cursor:not-allowed; }
 @media (prefers-reduced-motion:reduce) { *, *::before, *::after { scroll-behavior:auto!important; transition:none!important; animation:none!important; } }
 
+
+#scan-receipt { background: #101824ef; color: #fff; border: 1px solid #80f0d4; border-radius: 16px; padding: 14px 16px; margin: .8rem 0; text-align:left; line-height:1.45; }
+#scan-receipt strong {color:#91ffe1}
+#scan-receipt summary {cursor:pointer;min-height:44px;padding:.6rem 0;color:#ffdb75;font-weight:700}
+#scan-receipt ol {margin:.2rem 0 1rem;max-height:13rem;overflow:auto;overflow-wrap:anywhere;padding-left:2.75rem}
+#scan-receipt li,#scan-receipt p {color:#fff;line-height:1.5;font:500 15px/1.5 system-ui,sans-serif;text-transform:none;letter-spacing:0}
+#scan-receipt [hidden],#scan-receipt[hidden] {display:none!important}
+#scan-receipt textarea {width:100%;font:16px monospace}

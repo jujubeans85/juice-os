@@ -1,7 +1,7 @@
 'use strict';
 
 // The revision and SHA-256 digests are generated from the actual release files.
-const revision = 'ed7852a7b43f0454';
+const revision = '12fdc662947564d3';
 const assets = {
   "acorn.js": "b0a219e5345e4172cbee60f370ff882dfd3fe6b77f1df82e91bde78b119f7a9c",
   "apps/beeps/index.html": "74fe447227850d4b21922af3c24103f320ab5a44b77b6b366d15679eb03f8d87",
@@ -47,16 +47,17 @@ const assets = {
   "apps/brush/working.js": "df3658bf43c15ae4a3bbc6b79bdd678f0aac812b540dad91ef49959afdd27e8f",
   "apps/cans/assets/IMG_0511.jpeg": "796b165e7591726de41b8a29e6938c037fa9540894c94bf6aeefff6360b190be",
   "apps/cans/command-builder.js": "5e646e0a10ee736d277de0a2cc506afd66951b9896d86ff2795ce422df63af5f",
+  "apps/cans/find-recordings.js": "e3c0182b8cc0875fe1e2803f13669709880d4d4d1509a364ecd7354ffdeb0d2d",
   "apps/cans/identity/icon-180.png": "69ea6d32f1a6aa1b3ea6f388a168c3f55f850d91bd52701cb37c933edda7970b",
   "apps/cans/identity/icon.svg": "62b4ae899d230f1f2b190d27205a587c9a2a7d87e252baab68c2e54df780fea4",
   "apps/cans/identity/identity.css": "1be7c1a537045e47886919e36c4dfee5f2666e07ba0aa8b78a0279bd75498f43",
-  "apps/cans/index.html": "99f44db13d46fa16fed45df3779efbb17c1d762c0bcbb1a518d4db45432e1c18",
-  "apps/cans/main.js": "ef73d99e32d721558e9228c134639d24e8af94f08a65a34bbcc69b1d89411e75",
+  "apps/cans/index.html": "e69cefb9ba9223457afb84119a0abeeee122b24647e29521326a22a87694f0b5",
+  "apps/cans/main.js": "683c22ff419195b1ed5e3b9330135fdb305872bf76c189ec1a045a15d81608f3",
   "apps/cans/prompt-v3.1.js": "7ff81e5932799c1f3db46601fef287c3f867ded2eee3f7880e9f4082896781a6",
   "apps/cans/prompt-v3.css": "1d7a5dbcef56f956044a050d0f2f0336b6917269533a3051537fbb56918de51e",
   "apps/cans/prompt.html": "f379aa22dd332e96bc2d1c014dbaa6a5a5c8242911647d285cd626074d826afd",
   "apps/cans/recipe-v3.mjs": "a4b50e08b7dca57abc993a7534219a41437f7e7650d59b69b8a516c15af53b34",
-  "apps/cans/styles.css": "0cbb51b90e28ab68f98d481462b19be830135bf1d23991f1458a274abfbe0441",
+  "apps/cans/styles.css": "f45082681185f1b8bf2379779fa84fb783901155e1da1028ee95a36a4af857b4",
   "apps/care/index.html": "9d249e3f02c2b8e6fa2955e757d5d47756f0d4cc4235988a6612d9d82840949c",
   "apps/road/app.js": "d98de0b31786f5863a5779e427da21f61a1ebd0664089da2727aa0315509266a",
   "apps/road/cover.jpg": "6e7c76aef7cf11e6fd594575e3b78105e73aa6fb1b99b0a82965fe74d35155ce",
@@ -67,8 +68,11 @@ const assets = {
   "apps/road/style.css": "19b7ef7efc911d7543757a2eb9c0ede124a85823d9aeb5e1f90581082a2a1729",
   "apps/scan/OCR-NOTICES.txt": "596a822ec69a72897dcdfe4d7c79f6197f21b9b0e164c58847a8d45ecf1b9c4d",
   "apps/scan/apple-touch-icon.png": "899541cf9e900c43080e57022a48a173812a81c02b11d9b583e54f68831b452f",
+  "apps/scan/catalogue.js": "5296fc3682a0c5cfef6485873ade9577717849a14c6a68b1637cc69ca1476288",
   "apps/scan/icon-192.png": "cb98355c3916cadfcef99960ae317f45f31a26bfa472706cf96a1c473d6a77b5",
-  "apps/scan/index.html": "108b9394d84ad75111caa4c5d37e27e17f39a822f04dd6ade529a0e2b582cad3",
+  "apps/scan/index.html": "66e211c64cdbeefeb9bd3f2d9cd635ef9dcb701961de071e8e27639c9de7f48f",
+  "apps/scan/pairing.js": "7dee8b848499454d68f134276704a17dc0781e9fac64b7fed6ee83c02b64a3ca",
+  "apps/scan/recordings.js": "e4e89933357f1351affaed612242f50afbf0f22c40d32ce6a322d67ad9758267",
   "bundle.js": "1eb7e78ef3b7fa8ecb2fa1852710f4ec3b87080aa2185f99b95416026b4623d9",
   "desk.css": "3a5f151f98ba745b64d1f3a56035a201ccb2f0e30629b0531037338fbc64fbab",
   "desk.js": "b11f41aacebec17d65013204b626cce05f6893861ba049e4f40c077abb12b03e",
@@ -97,8 +101,8 @@ const assets = {
   "runner.js": "837aa18ff67deff54dcd5d4fe75232bba8861828e0ccba8b0525c41916399c5c",
   "studio.css": "84764f782e2dde2445419195d9ffd32ecee2c98e0b36f793b3ef4ad5889a9c50",
   "studio.js": "4fc8aaeb4b57056845f268ba073ca8f2146711b235137f50130345393d3e91a8",
-  "suite.js": "b53a7e189afeee50cf509fb02cbba9cae81054145cb96481543a6da015411d97",
-  "offline.js": "45274af6885c2b2331f01f89ee409ce533f2080db35e545f3d89bb321c2a1b21"
+  "suite.js": "2469c84c8055c7ce86ca1fc0c6b7af9672f54ff7dc9b9bb5502a7d1e38ab6b45",
+  "offline.js": "454e777d62372b1ecd3551349f25a958115dbc80d7600d70b86daadc1e171676"
 };
 const scope = self.registration.scope;
 const cachePrefix = 'juice-os-shell:' + encodeURIComponent(scope) + ':';

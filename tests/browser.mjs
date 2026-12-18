@@ -80,9 +80,17 @@ async function browserTest(){
   // Simulate four OCR results. No original images or live catalogue calls.
   const scan=current().defaultView;
   const check=(ok,why)=>{if(!ok)throw Error('Scanner: '+why)};
-  const storage=()=>JSON.parse(scan.localStorage.getItem('cratejuice.trackscanner.v1'));
-  const mockText=Array.from({length:4},(_,i)=>Array.from({length:16},(_,j)=>{
-    const n=16*i+j+1;
+  const store=scan.localStorage;
+  const storage=()=>JSON.parse(store.getItem('cratejuice.trackscanner.v1'));
+  // Keep an ambiguous 96-row fixture with no corroborating sibling image.
+  const toggle=enabled=>{
+    inner('auto-cans').checked=enabled;
+    inner('auto-cans').dispatchEvent(new scan.Event('change'));
+  };
+  check(inner('auto-cans').checked,'automatic transfer off on first scan');
+  toggle(false);
+  const mockText=Array.from({length:4},(_,i)=>Array.from({length:i%2?18:12},(_,j)=>{
+    const n=[0,12,30,42][i]+j+1;
     return i%2?'Cut '+n+'\nTest Act '+n:'Test Act '+n+'\tCut '+n;
   }).join('\n'));
   scan.TrackOCR.recognize=async file=>mockText[parseInt(file.name)];
@@ -102,12 +110,12 @@ async function browserTest(){
   check(!inner('track-details').open && !inner('lookup-progress').hidden,'progress hidden in disclosure');
   check(!inner('save-links-csv').disabled && !inner('copy-tracks').disabled,'tracklist locked');
   check(['copy-links-txt','send-cans','generate-command'].every(id=>inner(id).disabled),'unmatched link actions enabled');
-  check(storage().sources.map(s=>s.rows.length).join(',')==='16,32,16,32','source order');
+  check(storage().sources.map(s=>s.rows.length).join(',')==='12,36,12,36','source order');
   inner('save-links-csv').click();
   const csv=await downloaded;
-  check(csv.split('\r\n').length===98 && csv.includes('"96",') && csv.includes('"Test Act 64"'),'incomplete CSV');
+  check(csv.split('\r\n').length===98 && csv.includes('"96",') && csv.includes('"Test Act 60"'),'incomplete CSV');
   inner('copy-tracks').click();
-  check(copied.split('\n').length===96 && copied.startsWith('Test Act 1 — Cut 1\n') && copied.endsWith('Test Act 64'),'bad tracks TXT '+JSON.stringify([copied.split('\n').length,copied.slice(0,30),copied.slice(-25)]));
+  check(copied.split('\n').length===96 && copied.startsWith('Test Act 1 — Cut 1\n') && copied.endsWith('Test Act 60'),'bad tracks TXT '+JSON.stringify([copied.split('\n').length,copied.slice(0,30),copied.slice(-25)]));
   inner('copy').click();
   check(copied.replace(/^\uFEFF/, '')===csv,'CSV Copy differs from Download');
   inner('cancel-resolve').click();
@@ -117,7 +125,7 @@ async function browserTest(){
   check(inner('source-caption').textContent.startsWith('1.jpeg'),'wrong image flagged');
   inner('source-layout').value='stacked-title-artist';
   inner('source-layout').dispatchEvent(new scan.Event('change'));
-  check(inner('parse-preview').textContent.includes('16 tracks')&&inner('parse-preview').textContent.includes('Test Act 17 — Cut 17'),'bad pair preview');
+  check(inner('parse-preview').textContent.includes('18 tracks')&&inner('parse-preview').textContent.includes('Test Act 13 — Cut 13'),'bad pair preview');
   inner('source-dialog').close();
   check(inner('track-count').textContent==='96','preview mutated a scan');
   let calls=0;
@@ -141,11 +149,47 @@ async function browserTest(){
   inner('check-order').click();
   inner('source-layout').value='stacked-title-artist';
   inner('source-form').requestSubmit();
-  check(storage().sources[1].rows.length===16 && storage().sources[1].rows[0].artist==='Test Act 17','applied pairs');
-  check(inner('track-count').textContent==='80','another image changed');
+  check(storage().sources[1].rows.length===18 && storage().sources[1].rows[0].artist==='Test Act 13','applied pairs');
+  check(inner('track-count').textContent==='78','another image changed');
   // Clear only this synthetic batch, then test the ordinary paste and handoff.
   scan.confirm=()=>true;
   inner('new-scan').click();
+  toggle(true);
+  const mixed=Array.from({length:4},(_,i)=>Array.from({length:16},(_,j)=>{
+    const n=16*i+j+1;
+    return i%2?'Song '+n+'\nGroup '+n:'Group '+n+'\tSong '+n;
+  }).join('\n'));
+  let read=0,searches=0;
+  scan.TrackOCR.recognize=async file=>{
+    await new Promise(ok=>setTimeout(ok,35));
+    return mixed[read++];
+  };
+  scan.TrackPortableLookup=async fields=>{
+    check(read===4,'lookup ran before the last image');
+    searches++;
+    const n=Number(fields.title.slice(5));
+    const isYT=fields.platform==='youtube';
+    const url=isYT?'https://youtu.be/'+String(n).padStart(11,'0'):'https://soundcloud.com/band/song-'+n;
+    const match=n!==33 && (n!==17 || !isYT);
+    return scan.Response.json({status:'ok',candidates:match?[{...fields,confidence:'exact',url,provider:'Test',evidence:'Test recording'}]:[]});
+  };
+  inner('image-input').files=upload.files;
+  inner('image-input').dispatchEvent(new scan.Event('change'));
+  await waitFor('64 pairs auto-sent with one unresolved title',()=>inner('scan-count')?.textContent.includes('63 of 64'),25);
+  const autoURLs=inner('source-url').value.split('\n');
+  const autoRows=storage().sources.flatMap(s=>s.rows);
+  check(autoRows.length===64 && autoRows.every((r,i)=>r.artist==='Group '+(i+1)&&r.title==='Song '+(i+1)),'auto pair order');
+  check(searches===66 && autoURLs.length===63 && autoURLs[16]==='https://soundcloud.com/band/song-17' &&
+    autoURLs[32].endsWith('00000000034') && autoURLs[62].endsWith('00000000064'),'wrong order, platform fallback or unexpected query');
+  check(inner('scan-gap-list').textContent.includes('Group 33 — Song 33'),'missing title was lost');
+  await home();
+  await open('scan',()=>inner('track-count')?.textContent==='64');
+  const reopened=current().defaultView;
+  reopened.confirm=()=>true;
+  inner('new-scan').click();
+  inner('auto-cans').checked=false;
+  inner('auto-cans').dispatchEvent(new reopened.Event('change'));
+  reopened.TrackPortableLookup=async()=>reopened.Response.json({status:'ok',candidates:[]});
   inner('paste-text').click();
   const link='https://www.youtube.com/watch?v=abcdef12345';
   const input=inner('source-text');
