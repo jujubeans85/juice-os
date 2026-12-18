@@ -107,7 +107,7 @@ async function browserTest(){
   const csv=await downloaded;
   check(csv.split('\r\n').length===98 && csv.includes('"96",') && csv.includes('"Test Act 64"'),'incomplete CSV');
   inner('copy-tracks').click();
-  check(copied.split('\n').length===96 && copied.startsWith('Test Act 1 — Cut 1\n') && copied.endsWith('Test Act 64'),'bad tracks TXT');
+  check(copied.split('\n').length===96 && copied.startsWith('Test Act 1 — Cut 1\n') && copied.endsWith('Test Act 64'),'bad tracks TXT '+JSON.stringify([copied.split('\n').length,copied.slice(0,30),copied.slice(-25)]));
   inner('copy').click();
   check(copied.replace(/^\uFEFF/, '')===csv,'CSV Copy differs from Download');
   inner('cancel-resolve').click();
@@ -183,7 +183,7 @@ test('browser opens the seven apps offline and transfers both the links and the 
   }
   if(path==='/disconnect'){offline=true;res.end('ok');return}
   if(path==='/test'){
-   res.setHeader('Content-Type','text/html');
+   res.setHeader('Content-Type','text/html; charset=utf-8');
    res.end('<!doctype html><iframe width="1024" height="792"></iframe><script>('+browserTest.toString()+')()</script>');return;
   }
   if(offline||!path.startsWith('/juice-os/')){res.writeHead(404);res.end();return}
