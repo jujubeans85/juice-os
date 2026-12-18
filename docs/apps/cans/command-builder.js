@@ -64,20 +64,61 @@
     const command = build(text, format, playlist);
     return `#!/bin/sh\n# Cans: ${urls(text).length} URLs, ${format}. Run in a-Shell with yt-dlp and ffmpeg installed.\n# Downloads continue past unavailable items; review any errors in a-Shell.\n# Existing files are not overwritten.\n${command}\n`;
   }
+  // Scanner writes canonical recording links. Search pages and OCR text are never inputs.
+  function scannerRecording(value, platform) {
+    if (!value || /[\s\\]|%(?:25)?0[ad]/i.test(value)) return false;
+    let url;
+    try { url = new URL(value); } catch { return false; }
+    if (url.username || url.password || url.port || !/^https?:$/.test(url.protocol)) return false;
+    const { hostname, pathname, searchParams } = url;
+    if (platform === 'youtube_url') {
+      if (hostname === 'youtu.be') return /^\/[\w-]{11}$/.test(pathname);
+      return /^(?:(?:www|m|music)\.)?youtube\.com$/.test(hostname) &&
+        pathname === '/watch' && /^[\w-]{11}$/.test(searchParams.get('v') || '');
+    }
+    if (hostname === 'w.soundcloud.com') {
+      return pathname === '/player/' &&
+        /^https:\/\/api\.soundcloud\.com\/tracks\/\d+(?:\?secret_token=s-[\w-]+)?$/.test(searchParams.get('url') || '');
+    }
+    return /^(?:(?:www|m)\.)?soundcloud\.com$/.test(hostname) &&
+      /^\/(?!search\/)[\w-]+\/[\w-]+(?:\/s-[\w-]+)?$/i.test(pathname);
+  }
   function csv(text) {
     if (text.length > 2000000) throw new Error('Use a CSV smaller than 2 MB.');
-    const fields = []; let field = '', quoted = false;
+    const found = [];
+    let row = [], field = '', quoted = false, scannerColumns;
+    function finishRow() {
+      row.push(field.trim()); field = '';
+      if (scannerColumns === undefined && row.some(Boolean)) {
+        const header = row.map(cell => cell.toLowerCase());
+        const columns = ['youtube_url', 'soundcloud_url'];
+        const scanner = columns.every(name => header.includes(name)) ||
+          header.includes('youtube_search_url') || header.includes('soundcloud_search_url');
+        scannerColumns = scanner ? columns.map(name => [name, header.indexOf(name)]) : null;
+      }
+      if (scannerColumns) {
+        for (const [name, index] of scannerColumns) {
+          if (scannerRecording(row[index], name)) found.push(row[index]);
+        }
+      } else {
+        for (const value of row) if (/^https?:\/\//i.test(value)) found.push(value);
+      }
+      row = [];
+    }
     for (let i = 0; i < text.length; i++) {
       const c = text[i];
       if (c === '"') {
         if (quoted && text[i + 1] === '"') { field += '"'; i++; }
         else quoted = !quoted;
-      } else if (!quoted && /[,\t\r\n]/.test(c)) { fields.push(field); field = ''; }
-      else field += c;
+      } else if (!quoted && (c === ',' || c === '\t')) { row.push(field.trim()); field = ''; }
+      else if (!quoted && (c === '\r' || c === '\n')) {
+        finishRow();
+        if (c === '\r' && text[i + 1] === '\n') i++;
+      } else field += c;
     }
     if (quoted) throw new Error('CSV contains an unfinished quoted field.');
-    fields.push(field);
-    const found = fields.map(s => s.trim()).filter(s => /^https?:\/\//i.test(s));
+    finishRow();
+    if (scannerColumns && !found.length) throw new Error('No recording links in this tracklist. Confirm matches in Juice Scanner, then export again.');
     if (!found.length) throw new Error('No web links found in the CSV.');
     return urls(found.join('\n'));
   }

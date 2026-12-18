@@ -14,6 +14,8 @@ An always-dark iPad Home Screen for small, trusted HTML apps. Install once, then
 
 The web edition serves Juice Brush, Between Beeps, Juice Scanner, Juice Cans, Hit the Road Juice and Care Desk from `docs/apps/`. Juice Swapper uses the same editor as the toolbar. The shell caches their static files as one release. Each tool opens only when tapped. Use Home to exit. Save edits before returning home.
 
+- **Juice Scanner** can save CSV and copy tracks as soon as rows appear, even with zero links. **Copy links** still copies direct recording URLs only. Under **More exports**, use **Recording URLs only · CSV** for the previous link-only file. Full CSV imports in Cans skip the search and raw text columns.
+- Check the visible lookup progress, use **Stop lookup** to pause, and **Retry links** to resume. If a screenshot seems to list artist and title as separate tracks, tap **Check reading order** and compare the first two rows before applying a different layout. **Review unlinked** lets you open individual tracks to search and paste a recording URL. Online catalogues can return no match.
 - Use **Send to Juice Cans** in Scanner to review a batch without pasting anything. It does not start a download. Current and External device commands remain available in Scanner.
 - In **Between Beeps**, tap **Juice Brush** to load the bundled recording in Music. A separate tap starts playback.
 - A fresh install provides the apps. It never copies another device’s data. Use Care Desk’s own **Save encrypted backup** and **Restore backup** for the log. Brush sheets, Scanner catalogues, Cans recipes and route preferences have independent storage. Keep original files for any items you imported yourself.

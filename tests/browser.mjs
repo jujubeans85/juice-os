@@ -77,6 +77,75 @@ async function browserTest(){
   await waitFor('Audio recipe editor',()=>inner('presets')?.childElementCount>0);
   await home();
   await open('scan',()=>inner('runtime')?.textContent.includes('On-device OCR'));
+  // Simulate four OCR results. No original images or live catalogue calls.
+  const scan=current().defaultView;
+  const check=(ok,why)=>{if(!ok)throw Error('Scanner: '+why)};
+  const storage=()=>JSON.parse(scan.localStorage.getItem('cratejuice.trackscanner.v1'));
+  const mockText=Array.from({length:4},(_,i)=>Array.from({length:16},(_,j)=>{
+    const n=16*i+j+1;
+    return i%2?'Cut '+n+'\nTest Act '+n:'Test Act '+n+'\tCut '+n;
+  }).join('\n'));
+  scan.TrackOCR.recognize=async file=>mockText[parseInt(file.name)];
+  // Test cancellation even when the metadata bridge ignores the abort signal.
+  scan.TrackPortableLookup=()=>new Promise(()=>{});
+  let copied='',downloaded;
+  Object.defineProperty(scan.navigator,'clipboard',{configurable:true,value:{writeText:async text=>{copied=text}}});
+  current().addEventListener('click',e=>{
+    if(e.target.matches('a[download]')){e.preventDefault();downloaded=scan.fetch(e.target.href).then(r=>r.text())}
+  });
+  const upload=new scan.DataTransfer();
+  mockText.forEach((_,i)=>upload.items.add(new scan.File(['test'],i+'.jpeg',{type:'image/jpeg'})));
+  inner('image-input').files=upload.files;
+  inner('image-input').dispatchEvent(new scan.Event('change'));
+  await waitFor('96 rows and visible progress',()=>inner('track-count').textContent==='96'&&
+    inner('resolve-status').textContent.includes('1 / 192')&&inner('resolve-status').getClientRects().length);
+  check(!inner('track-details').open && !inner('lookup-progress').hidden,'progress hidden in disclosure');
+  check(!inner('save-links-csv').disabled && !inner('copy-tracks').disabled,'tracklist locked');
+  check(['copy-links-txt','send-cans','generate-command'].every(id=>inner(id).disabled),'unmatched link actions enabled');
+  check(storage().sources.map(s=>s.rows.length).join(',')==='16,32,16,32','source order');
+  inner('save-links-csv').click();
+  const csv=await downloaded;
+  check(csv.split('\r\n').length===98 && csv.includes('"96",') && csv.includes('"Test Act 64"'),'incomplete CSV');
+  inner('copy-tracks').click();
+  check(copied.split('\n').length===96 && copied.startsWith('Test Act 1 — Cut 1\n') && copied.endsWith('Test Act 64'),'bad tracks TXT');
+  inner('copy').click();
+  check(copied.replace(/^\uFEFF/, '')===csv,'CSV Copy differs from Download');
+  inner('cancel-resolve').click();
+  await waitFor('Stop releases pending lookup',()=>!inner('resolve-missing').hidden&&storage().lookupPaused);
+  check(!inner('check-order').hidden,'missed split lines');
+  inner('check-order').click();
+  check(inner('source-caption').textContent.startsWith('1.jpeg'),'wrong image flagged');
+  inner('source-layout').value='stacked-title-artist';
+  inner('source-layout').dispatchEvent(new scan.Event('change'));
+  check(inner('parse-preview').textContent.includes('16 tracks')&&inner('parse-preview').textContent.includes('Test Act 17 — Cut 17'),'bad pair preview');
+  inner('source-dialog').close();
+  check(inner('track-count').textContent==='96','preview mutated a scan');
+  let calls=0;
+  scan.TrackPortableLookup=async()=>{calls++;throw Error('catalogue unavailable')};
+  inner('resolve-missing').click();
+  await waitFor('Catalogue outage pauses',()=>inner('resolve-status').textContent.includes('three failed checks'));
+  check(calls===3 && !inner('resolve-missing').hidden,'outage did not release batch');
+  let retries=0;
+  scan.TrackPortableLookup=async fields=>{
+    retries++;
+    const hit=fields.title==='Cut 1'&&fields.platform==='youtube';
+    return scan.Response.json({status:'ok',candidates:hit?[{...fields,confidence:'exact',url:'https://youtu.be/abcdef12345',provider:'Test',evidence:'Test record'}]:[]});
+  };
+  inner('resolve-missing').click();
+  await waitFor('Retry and 192 checks',()=>inner('resolve-status').textContent.includes('Lookup finished'),25);
+  check(retries===192 && inner('clean-links').childElementCount===1,'retry missed checks or accepted false links');
+  inner('copy-links-txt').click();
+  check(copied==='https://www.youtube.com/watch?v=abcdef12345','bad link-only copy');
+  inner('find-missing').click();
+  check(inner('track-list').querySelectorAll('.track-row').length===95,'unlinked review count');
+  inner('check-order').click();
+  inner('source-layout').value='stacked-title-artist';
+  inner('source-form').requestSubmit();
+  check(storage().sources[1].rows.length===16 && storage().sources[1].rows[0].artist==='Test Act 17','applied pairs');
+  check(inner('track-count').textContent==='80','another image changed');
+  // Clear only this synthetic batch, then test the ordinary paste and handoff.
+  scan.confirm=()=>true;
+  inner('new-scan').click();
   inner('paste-text').click();
   const link='https://www.youtube.com/watch?v=abcdef12345';
   const input=inner('source-text');
