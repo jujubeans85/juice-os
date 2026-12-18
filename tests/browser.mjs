@@ -22,7 +22,7 @@ async function browserTest(){
    if(fn()){steps.push(label);return}
    await new Promise(res=>setTimeout(res,100));
   }
-  throw Error(label+' timed out. Last screen '+[el('appTitle'),el('toast'),el('offlabel'),inner('mu-status'),inner('load-note')].map(e=>e?.textContent?.slice(0,115)).join(' / '));
+  throw Error(label+' timed out. Last screen '+[el('appTitle'),el('toast'),el('offlabel'),inner('mu-status'),inner('load-note'),inner('track-count'),inner('resolve-status'),inner('links-summary'),inner('match-hint'),inner('scan-count'),inner('toast')].map(e=>e?.textContent?.slice(0,115)).join(' / '));
  }
  async function home(){
   el('closeApp').click();
@@ -80,7 +80,7 @@ async function browserTest(){
   // Simulate four OCR results. No original images or live catalogue calls.
   const scan=current().defaultView;
   const check=(ok,why)=>{if(!ok)throw Error('Scanner: '+why)};
-  const store=scan.localStorage;
+  const store=shell().defaultView.localStorage;
   const storage=()=>JSON.parse(store.getItem('cratejuice.trackscanner.v1'));
   // Keep an ambiguous 96-row fixture with no corroborating sibling image.
   const toggle=enabled=>{
@@ -173,8 +173,14 @@ async function browserTest(){
     const match=n!==33 && (n!==17 || !isYT);
     return scan.Response.json({status:'ok',candidates:match?[{...fields,confidence:'exact',url,provider:'Test',evidence:'Test recording'}]:[]});
   };
-  inner('image-input').files=upload.files;
+  // A file input clears its assigned FileList after each change. Supply a
+  // new selection, as the iPad picker does when the next batch is selected.
+  const selection=new scan.DataTransfer();
+  mixed.forEach((_,i)=>selection.items.add(new scan.File(['test'],i+'.jpeg',{type:'image/jpeg'})));
+  inner('image-input').files=selection.files;
   inner('image-input').dispatchEvent(new scan.Event('change'));
+  check(storage().sources.length===4 && storage().autoCans,'second selection or automatic mode missing');
+  await waitFor('All four new images read',()=>read===4);
   await waitFor('64 pairs auto-sent with one unresolved title',()=>inner('scan-count')?.textContent.includes('63 of 64'),25);
   const autoURLs=inner('source-url').value.split('\n');
   const autoRows=storage().sources.flatMap(s=>s.rows);
