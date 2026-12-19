@@ -171,11 +171,12 @@ function bootChlomimCommandHelper() {
     const file = event.target.files[0];
     if (!file) return;
     try {
-      if (file.size > 2000000) throw new Error('Use a CSV smaller than 2 MB.');
-      const found = CansCommands.csv(await file.text());
+      if (file.size > 2000000) throw new Error('Use a file smaller than 2 MB.');
+      const raw = await file.text();
+      const found = /[.]txt$/i.test(file.name) ? CansCommands.urls(raw) : CansCommands.csv(raw);
       const combined = [sourceInput.value.trim(), ...found].filter(Boolean).join('\n');
       sourceInput.value = CansCommands.urls(combined).join('\n');
-      buildCommand(); showToast('CSV links added');
+      buildCommand(); showToast('Links added');
     } catch (error) { showToast(error.message); }
     finally { event.target.value = ''; }
   });

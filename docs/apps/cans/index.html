@@ -50,7 +50,7 @@
     <p id="batch-status" class="helper-note batch-status" role="status">0 / 200 links · ready for your batch</p>
     <pre id="batch-errors" class="batch-errors" hidden></pre>
 
-    <label class="helper-note">Import CSV <input id="csv-input" type="file" accept=".csv,text/csv"></label>
+    <label class="helper-note">Import CSV or retry TXT <input id="csv-input" type="file" accept=".csv,text/csv,.txt,text/plain"></label>
     <label class="helper-note"><input id="playlist-mode" type="checkbox"> Include whole playlists</label>
     <div class="mini-controls" role="group" aria-label="batch link controls">
       <button id="clean-link" class="copy-btn" type="button" disabled>BATCH CLEAN</button>
@@ -68,7 +68,8 @@
       <button id="save-script" class="copy-btn" type="button" disabled>SAVE BATCH SCRIPT (.sh)</button>
     </div>
 
-    <p class="helper-note">Tap <b>COPY BATCH DOWNLOAD</b>, open a-Shell, paste and press Return. One command downloads the whole batch in your chosen format. Failed downloads do not stop the remaining queue.</p>
+    <p class="helper-note">Tap <b>COPY BATCH DOWNLOAD</b>, open a-Shell, paste and press Return. One command downloads the whole batch in your chosen format. Cans checks streams first and tries another format on failure.</p>
+    <p class="helper-note"><b>Retry failed links</b> · Start with an empty batch. Import the Cans-retry TXT from the output folder and choose the same mode. For a failed playlist, enable whole playlists again. Already saved files are protected.</p>
     <p class="helper-note" id="script-help">Or save the script into a-Shell’s Documents folder and run <code id="script-run">sh cans-batch-mp3.sh</code>.</p>
     <p class="helper-note">This page prepares the batch; media downloads run in a-Shell with yt-dlp and ffmpeg installed.</p>
   </section>
@@ -106,9 +107,9 @@ If shell gets weird, cancel and return to prompt before pasting again</code>
 <footer>FOR CHLOBO N MIMI · PERSONAL LAB · JUICE PLUR</footer>
 <div role="status" class="toast" id="toast">ready</div>
 
-<script src="command-builder.js?v=20261209-ashell2"></script>
+<script src="command-builder.js?v=20261220-retry"></script>
 <script src="find-recordings.js"></script>
-<script src="main.js?v=20261218-scan"></script>
+<script src="main.js?v=20261220-retry"></script>
 </body>
 </html>
 

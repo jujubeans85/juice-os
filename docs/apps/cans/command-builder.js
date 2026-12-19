@@ -50,15 +50,51 @@
     return buildURLs(urls(text), format, playlist);
   }
   function buildURLs(links, format = 'MP3', playlist = false) {
-    const options = {
-      MP3: '-x --audio-format mp3 --audio-quality 0',
-      WAV: '-x --audio-format wav',
-      VIDEO: '-f "bv*+ba/b" --merge-output-format mp4',
-      VIDAUD: '-f "bv*+ba/b" --write-thumbnail --embed-metadata --merge-output-format mp4'
+    const modes = {
+      MP3: ['-x', '--audio-format', 'mp3', '--audio-quality', '0'],
+      WAV: ['-x', '--audio-format', 'wav'],
+      VIDEO: ['--merge-output-format', 'mp4'],
+      VIDAUD: ['--write-thumbnail', '--embed-metadata', '--merge-output-format', 'mp4']
     };
-    if (!Object.hasOwn(options, format)) throw new Error('Choose a supported format.');
+    if (!Object.hasOwn(modes, format)) throw new Error('Choose a supported format.');
     const folder = format === 'VIDAUD' ? 'VIDEO' : format;
-    return `python3 -m yt_dlp --no-abort-on-error --continue --retries 3 --fragment-retries 3 --no-overwrites ${playlist ? '--yes-playlist' : '--no-playlist'} ${options[format]} -P "~/Documents/CRATE/${folder}" -o "%(title)s [%(id)s].%(ext)s" -- ${links.map(quote).join(' ')}`;
+    const selectors = folder === 'VIDEO'
+      ? ['bv*+ba/b', 'b[ext=mp4]/b/bv[ext=mp4]+ba[ext=m4a]/bv+ba']
+      : ['ba/b', 'ba[ext=m4a]/ba[ext!=webm]/b/ba'];
+    const args = ['--check-formats', '--no-abort-on-error', '--continue', '--retries', '3',
+      '--fragment-retries', '3', '--no-overwrites', playlist ? '--yes-playlist' : '--no-playlist',
+      ...modes[format], '-o', '%(title)s [%(id)s].%(ext)s'];
+    // a-Shell cannot rely on subprocesses. Keep the entire paste on one line.
+    const runner = String.raw`import sys, uuid, tempfile, yt_dlp
+from pathlib import Path
+folder = Path.home() / "Documents" / "CRATE" / "${folder}"
+folder.mkdir(parents=True, exist_ok=True)
+retry = folder / ("Cans-retry-${format}-" + uuid.uuid4().hex[:10] + ".txt")
+args = ${JSON.stringify(args)} + ["-P", str(folder)]
+failed = []
+with tempfile.TemporaryDirectory() as tmp:
+    archive = str(Path(tmp) / "done.txt")
+    for url in sys.argv[1:]:
+        for attempt, selector in enumerate(${JSON.stringify(selectors)}):
+            if attempt:
+                print("Cans: trying an alternative format")
+            try:
+                opts = yt_dlp.parse_options(args + ["--download-archive", archive, "-f", selector, "--", url])
+                with yt_dlp.YoutubeDL(opts.ydl_opts) as ydl:
+                    if ydl.download([url]) == 0:
+                        break
+            except Exception as err:
+                print("Cans:", err)
+        else:
+            failed.append(url)
+            with retry.open("a", encoding="utf-8") as out:
+                print(url, file=out)
+            print("Retry list:", retry)
+print("Cans:", len(sys.argv)-1-len(failed), "completed,", len(failed), "failed")
+if failed:
+    print("Import in Cans:", retry)
+    sys.exit(1)`;
+    return 'python3 -c ' + quote('exec(' + JSON.stringify(runner) + ')') + ' ' + links.map(quote).join(' ');
   }
   function script(text, format = 'MP3', playlist = false) {
     const command = build(text, format, playlist);
