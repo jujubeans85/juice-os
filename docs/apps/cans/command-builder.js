@@ -46,10 +46,10 @@
     if (result.errors.length) throw new Error(result.errors.join('\n'));
     return result.urls;
   }
-  function build(text, format = 'MP3', playlist = false) {
-    return buildURLs(urls(text), format, playlist);
+  function build(text, format = 'MP3', playlist = false, auto = true, credits = new Map()) {
+    return buildURLs(urls(text), format, playlist, auto, credits);
   }
-  function buildURLs(links, format = 'MP3', playlist = false) {
+  function buildURLs(links, format = 'MP3', playlist = false, auto = true, credits = new Map()) {
     const modes = {
       MP3: ['-x', '--audio-format', 'mp3', '--audio-quality', '0'],
       WAV: ['-x', '--audio-format', 'wav'],
@@ -65,39 +65,105 @@
       '--fragment-retries', '3', '--no-overwrites', playlist ? '--yes-playlist' : '--no-playlist',
       ...modes[format], '-o', '%(title)s [%(id)s].%(ext)s'];
     // a-Shell cannot rely on subprocesses. Keep the entire paste on one line.
+    if (auto && !root.JuiceFind && typeof require === 'function') require('./find-recordings.js');
+    const hints = links.map(url => credits.get(url) || ['', '']);
+    const payload = btoa(Array.from(new TextEncoder().encode(JSON.stringify(hints)), b => String.fromCharCode(b)).join(''));
     const runner = String.raw`import sys, uuid, tempfile, yt_dlp
 from pathlib import Path
 folder = Path.home() / "Documents" / "CRATE" / "${folder}"
 folder.mkdir(parents=True, exist_ok=True)
 retry = folder / ("Cans-retry-${format}-" + uuid.uuid4().hex[:10] + ".txt")
 args = ${JSON.stringify(args)} + ["-P", str(folder)]
+import re, unicodedata, json, base64
+from urllib.parse import urlsplit, parse_qs
+hints = json.loads(base64.b64decode(sys.argv[1]))
+urls = sys.argv[2:]
 failed = []
+recovered = 0
+def download(url):
+    for attempt, selector in enumerate(${JSON.stringify(selectors)}):
+        if attempt:
+            print("Cans: trying an alternative format")
+        try:
+            opts = yt_dlp.parse_options(args + ["--download-archive", archive, "-f", selector, "--", url])
+            with yt_dlp.YoutubeDL(opts.ydl_opts) as ydl:
+                if ydl.download([url]) == 0:
+                    return True
+        except Exception as err:
+            print("Cans:", err)
+    return False
+${auto && !playlist ? root.JuiceFind.matching + String.raw`
+def key(url):
+    u = urlsplit(url)
+    if u.hostname in ("youtube.com","www.youtube.com","music.youtube.com","m.youtube.com","youtu.be"):
+        vid = u.path[1:] if u.hostname == "youtu.be" else parse_qs(u.query).get("v",[""])[0]
+        if re.fullmatch(r"[a-zA-Z0-9_-]{11}",vid):
+            return "yt:"+vid
+    if u.hostname in ("soundcloud.com","www.soundcloud.com","m.soundcloud.com") and direct("https://soundcloud.com"+u.path):
+        return "sc:"+u.path.lower()
+seen = {key(u) for u in urls}
+def alternatives(url,hint):
+    if not key(url) or re.search(r"secret_token|/s-|[?&](?:token|signature)=",url,re.I): return
+    artist,title = hint
+    duration = None
+    settings = dict(quiet=True, noplaylist=True, socket_timeout=10, retries=1, extractor_retries=1, ignore_no_formats_error=True)
+    if not (artist and title):
+        with yt_dlp.YoutubeDL(settings) as ydl:
+            info = ydl.extract_info(url,download=False) or {}
+        if info.get("availability") in ("private","unlisted","needs_auth","subscriber_only","premium_only") or info.get("entries") or info.get("is_live"): return
+        duration = info.get("duration")
+        artist = info.get("artist") or ""
+        title = info.get("track") or info.get("title") or ""
+        parts = re.split(r"\s+[-–—]\s+",title,maxsplit=1)
+        if len(parts)==2 and (not artist or norm(artist)==norm(parts[0])):
+            artist,title = parts
+        if not artist: artist = re.sub(r" - Topic$","",info.get("channel") or info.get("uploader") or "")
+    a = norm(artist)
+    t = re.sub(r"\s*[\[(]official (?:music )?(?:audio|video)[\])]$","",norm(title)).strip()
+    if not a or not t or len(a+t)>240 or re.search(r"https?://|secret_token=|www\.",a+t): return
+    print("Cans: searching for",a,"-",t)
+    for provider in ("ytsearch5:", "scsearch5:"):
+        if provider.startswith("sc") and "--merge-output-format" in args: continue
+        try:
+            with yt_dlp.YoutubeDL(dict(settings,extract_flat=provider.startswith("yt"),ignoreerrors=True,noplaylist=False,playlistend=5)) as ydl:
+                results = ydl.extract_info(provider+a+" "+t,download=False)
+                for entry in results.get("entries",[]):
+                    candidate = match(entry,a,t,provider.startswith("yt"),alternate=True)
+                    if not candidate or not key(candidate) or key(candidate) in seen: continue
+                    if duration and entry.get("duration") and abs(duration-entry["duration"])>8: continue
+                    seen.add(key(candidate))
+                    yield candidate
+                    break
+        except Exception as err:
+            print("Search unavailable:",err)
+` : 'def alternatives(url,hint): return ()'}
 with tempfile.TemporaryDirectory() as tmp:
     archive = str(Path(tmp) / "done.txt")
-    for url in sys.argv[1:]:
-        for attempt, selector in enumerate(${JSON.stringify(selectors)}):
-            if attempt:
-                print("Cans: trying an alternative format")
-            try:
-                opts = yt_dlp.parse_options(args + ["--download-archive", archive, "-f", selector, "--", url])
-                with yt_dlp.YoutubeDL(opts.ydl_opts) as ydl:
-                    if ydl.download([url]) == 0:
-                        break
-            except Exception as err:
-                print("Cans:", err)
-        else:
-            failed.append(url)
-            with retry.open("a", encoding="utf-8") as out:
-                print(url, file=out)
-            print("Retry list:", retry)
-print("Cans:", len(sys.argv)-1-len(failed), "completed,", len(failed), "failed")
+    for url,hint in zip(urls,hints):
+        if download(url): continue
+        replacement = None
+        try:
+            replacement = next((u for u in alternatives(url,hint) if download(u)),None)
+        except Exception as err:
+            print("Cans: could not identify match:",err)
+        if replacement:
+            recovered += 1
+            print("Recovered:",url,"=>",replacement)
+            with retry.with_name(retry.stem.replace("retry","recovered")+".log").open("a",encoding="utf-8") as out:
+                print(url,replacement,sep="\t",file=out)
+            continue
+        failed.append(url)
+        with retry.open("a", encoding="utf-8") as out:
+            print(url, file=out)
+        print("Retry list:", retry)
+print("Cans:", len(urls)-len(failed), "completed,", len(failed), "failed,", recovered, "recovered")
 if failed:
-    print("Import in Cans:", retry)
+    print("Unresolved links:", retry)
     sys.exit(1)`;
-    return 'python3 -c ' + quote('exec(' + JSON.stringify(runner) + ')') + ' ' + links.map(quote).join(' ');
+    return 'python3 -c ' + quote('exec(' + JSON.stringify(runner) + ')') + ' ' + quote(payload) + ' ' + links.map(quote).join(' ');
   }
-  function script(text, format = 'MP3', playlist = false) {
-    const command = build(text, format, playlist);
+  function script(text, format = 'MP3', playlist = false, auto = true, credits = new Map()) {
+    const command = build(text, format, playlist, auto, credits);
     return `#!/bin/sh\n# Cans: ${urls(text).length} URLs, ${format}. Run in a-Shell with yt-dlp and ffmpeg installed.\n# Downloads continue past unavailable items; review any errors in a-Shell.\n# Existing files are not overwritten.\n${command}\n`;
   }
   // Scanner writes canonical recording links. Search pages and OCR text are never inputs.

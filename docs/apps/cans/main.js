@@ -9,6 +9,7 @@ const saveLinksButton = document.getElementById('save-links');
 const batchStatus = document.getElementById('batch-status');
 const batchErrors = document.getElementById('batch-errors');
 
+const credits = new Map();
 let selectedFormat = 'MP3';
 
 function showToast(message) {
@@ -40,7 +41,7 @@ function buildCommand() {
   document.getElementById('check-command').textContent = `ls -lh "$HOME/Documents/CRATE/${folder}"`;
   document.getElementById('script-run').textContent = 'sh ' + scriptFilename();
   try {
-    const command = CansCommands.build(sourceInput.value, selectedFormat, document.getElementById('playlist-mode').checked);
+    const command = CansCommands.build(sourceInput.value, selectedFormat, document.getElementById('playlist-mode').checked, document.getElementById('auto-find').checked, credits);
     generatedCommand.textContent = command;
     return command;
   } catch (error) {
@@ -151,7 +152,7 @@ function bootChlomimCommandHelper() {
   saveScriptButton.addEventListener('click', () => {
     if (!buildCommand()) return;
     try {
-      saveTextFile(scriptFilename(), CansCommands.script(sourceInput.value, selectedFormat, document.getElementById('playlist-mode').checked), 'text/plain;charset=utf-8');
+      saveTextFile(scriptFilename(), CansCommands.script(sourceInput.value, selectedFormat, document.getElementById('playlist-mode').checked, document.getElementById('auto-find').checked, credits), 'text/plain;charset=utf-8');
       showToast('Script ready — save to a-Shell, then run it');
     } catch (error) { showToast('Could not save script: ' + error.message); }
   });
@@ -166,6 +167,7 @@ function bootChlomimCommandHelper() {
 
 
 
+  document.getElementById('auto-find').addEventListener('change', buildCommand);
   document.getElementById('playlist-mode').addEventListener('change', buildCommand);
   document.getElementById('csv-input').addEventListener('change', async event => {
     const file = event.target.files[0];
@@ -188,6 +190,11 @@ window.addEventListener('load', bootChlomimCommandHelper);
 
 
 function showScannerRows(rows) {
+  for (const row of rows) {
+    if (row?.url && [row.artist,row.title].every(v=>typeof v==='string' && v.trim() && v.length<=200)) {
+      try { credits.set(CansCommands.cleanUrl(row.url),[row.artist,row.title]); } catch {}
+    }
+  }
   const el=id=>document.getElementById(id);
   el('batch-intro').hidden=true;
   el('scan-receipt').hidden=false;

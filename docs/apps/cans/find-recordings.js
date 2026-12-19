@@ -2,12 +2,7 @@
 // The static Python code and the base64 JSON data are separate shell arguments.
 (function (root) {
   'use strict';
-  const program = String.raw`
-import os, sys, re, json, tempfile, base64, unicodedata
-from pathlib import Path
-from yt_dlp import YoutubeDL
-rows = json.loads(base64.b64decode(sys.argv[1]))
-def norm(s):
+  const matching = String.raw`def norm(s):
     return " ".join(unicodedata.normalize("NFKC",str(s or "")).casefold().replace("–","-").replace("—","-").replace("’",chr(39)).split())
 def direct(url):
     if re.fullmatch(r"https://(?:(?:www\.)?youtube\.com/watch\?v=|youtu\.be/)[a-zA-Z0-9_-]{11}",url):
@@ -17,15 +12,15 @@ def direct(url):
     m = re.fullmatch(r"https://soundcloud\.com/([a-zA-Z0-9_-]+)/([a-zA-Z0-9_-]+)(?:/s-[a-zA-Z0-9_-]+)?(?:\?secret_token=s-[a-zA-Z0-9_-]+)?",url)
     if m and m[1].lower() not in "search discover tags stations charts stream playlists sets groups users tracks genres you oembed".split() and m[2].lower() not in "albums reposts sets tracks likes spotlight comments followers following popular-tracks stations groups playlists toptracks popular archive".split():
         return url
-def match(e,a,t,yt):
+def match(e,a,t,yt,alternate=False):
     if not e or e.get("is_live") or e.get("live_status") in ("is_live","is_upcoming","post_live") or e.get("availability") in ("private","subscriber_only","premium_only","needs_auth"):
         return
     artists = e.get("artists")
     listed = ", ".join(artists) if isinstance(artists,list) else ""
     credit = norm(e.get("artist") or listed or e.get("channel") or e.get("uploader"))
     if yt: credit = re.sub(r" - topic$","",credit)
-    if credit != a: return
     title = re.sub(r"\s*[\[(]official (?:music )?(?:audio|video)[\])]$","",norm(e.get("title"))).strip()
+    if credit != a and not (alternate and not e.get("artist") and not listed and title == a+" - "+t): return
     if title not in (t,a+" - "+t) or (e.get("track") and norm(e["track"]) not in (t,a+" - "+t)): return
     if yt:
         vid = str(e.get("id") or "")
@@ -34,6 +29,13 @@ def match(e,a,t,yt):
         url = str(e.get("webpage_url") or e.get("url") or "")
         if url.startswith("https://soundcloud.com/") and "?" not in url and url.count("/")==4:
             return direct(url)
+`;
+  const program = String.raw`
+import os, sys, re, json, tempfile, base64, unicodedata
+from pathlib import Path
+from yt_dlp import YoutubeDL
+rows = json.loads(base64.b64decode(sys.argv[1]))
+${matching}
 def search(ydl,artist,title):
     a,t = norm(artist),norm(title)
     if not a or not t or re.search(r"https?://|secret_token=",a+t): return
@@ -85,5 +87,5 @@ if re.fullmatch(r"Juice-Cans-[a-z0-9_]+\.txt",basename) and os.system("pbcopy < 
     if (payload.length>100000 || script.includes("'")) throw Error('Split this list into smaller groups.');
     return "python3 -c '" + script + "' '" + payload + "'";
   }
-  root.JuiceFind = {command};
+  root.JuiceFind = {command, matching};
 })(globalThis);
