@@ -1,0 +1,144 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Extract Juice</title>
+<style>
+*{box-sizing:border-box}body{color-scheme:dark;background:radial-gradient(ellipse at 90% 0,#263943,transparent 65%),#0c1015;color:#fafafa;margin:0;font:17px/1.5 system-ui;min-height:100vh}main{max-width:600px;margin:auto;padding:8vh 22px}header{display:flex;justify-content:space-between;letter-spacing:2px;font:bold 12px system-ui;color:#9cf5d0}h1{font-size:clamp(36px,9vw,60px);letter-spacing:-.06em;margin:32px 0 0}p,small{color:#bccad2}section{padding:22px;background:#19232b;border:1px solid #ffffff21;border-radius:24px;margin:26px 0}button,a,select{display:block;width:100%;background:#283741;color:white;text-align:center;font:bold 17px system-ui;border:0;border-radius:14px;padding:17px;cursor:pointer;margin-top:12px;text-decoration:none}#pick,a{background:#99f8ce;color:#092618}audio{width:100%}button:disabled{opacity:.5}#state{overflow-wrap:anywhere}small{font-size:14px}[hidden]{display:none!important}
+</style>
+<main><header><span>JUICE OS / AUDIO</span><span>v1.0</span></header>
+<h1>Extract Juice</h1><p>Video in. Audio out. Everything stays on this device.</p>
+<section><label for=mode>Output</label><select id=mode><option>Original AAC · M4A</option><option>Logic · 24-bit WAV</option></select>
+<input hidden type=file id=source accept="video/*,audio/*,.mov,.mp4,.m4v,.m4a,.webm">
+<button id=pick>Choose recording</button><div id=state role=status></div>
+<div id=result hidden><audio controls></audio><a id=save>Save audio</a><button id=clear>Clear audio</button></div></section>
+<small>M4A copies AAC from standard MP4 or MOV recordings. For other formats, try WAV at your device’s audio rate. Large WAV conversions need extra memory. No video is saved here. Save the audio before closing.</small></main>
+<script>
+'use strict'
+const el=id=>document.getElementById(id), player=document.querySelector('audio')
+const bytes=(f,i,n)=>f.slice(i,i+n).arrayBuffer()
+const type=(v,i)=>String.fromCharCode(...new Uint8Array(v.buffer,v.byteOffset+i,4))
+function lengthAt(v,i,end){
+ let n=v.getUint32(i)
+ if(n===1)n=Number(v.getBigUint64(i+8))
+ if(!n)n=end-i
+ if(n<8||n>end-i)throw Error('Invalid box')
+ return n
+}
+function box(name,...parts){
+ const data=new Uint8Array(8+parts.reduce((n,p)=>n+p.length,0))
+ new DataView(data.buffer).setUint32(0,data.length)
+ data.set(Array.from(name,c=>c.charCodeAt(0)),4)
+ let i=8
+ for(const p of parts){data.set(p,i);i+=p.length}
+ return data
+}
+function children(b){
+ const v=new DataView(b.buffer,b.byteOffset,b.length),out={}
+ for(let i=8;i<b.length;){
+ if(v.getUint32(i)===1||i> b.length-8)throw Error()
+ const n=lengthAt(v,i,b.length),k=type(v,i+4)
+ ;(out[k]??=[]).push(b.subarray(i,i+n))
+ i+=n
+ }
+ return out
+}
+const view=b=>new DataView(b.buffer,b.byteOffset,b.length)
+async function aac(f){
+ let moov,regions=[]
+ for(let i=0,count=0;i<f.size;){
+ if(++count>4096)throw Error()
+ const v=new DataView(await bytes(f,i,16)),n=lengthAt(v,0,f.size),k=type(v,4)
+ if(k==='moof')throw Error()
+ if(k==='moov'){
+ if(n>32000000||v.getUint32(0)===1)throw Error()
+ moov=new Uint8Array(await bytes(f,i,n))
+ }
+ if(k==='mdat')regions.push([i+(v.getUint32(0)===1?16:8),i+n])
+ i+=n
+ }
+ const m=children(moov)
+ if(m.mvex)throw Error()
+ for(const track of m.trak){
+ const tr=children(track),md=children(tr.mdia[0])
+ if(type(view(md.hdlr[0]),16)!=='soun')continue
+ const mi=children(md.minf[0]),st=children(mi.stbl[0])
+ const desc=view(st.stsd[0])
+ if(desc.getUint32(12)!==1||type(desc,20)!=='mp4a')throw Error()
+ const offsets=(st.stco||st.co64)[0],off=view(offsets),map=view(st.stsc[0]),sizes=view(st.stsz[0])
+ const chunks=off.getUint32(12),rows=map.getUint32(12),fixed=sizes.getUint32(12),total=sizes.getUint32(16)
+ if(!chunks||chunks>150000||!rows||map.getUint32(16)!==1||total>5000000)throw Error()
+ const ft=box('ftyp',new TextEncoder().encode('M4A \x00\x00\x00\x00M4A isommp42'))
+ const parts=[ft,new Uint8Array(8)]
+ let pos=ft.length+8,r=0,s=0
+ for(let j=0;j<chunks;j++){
+ if(r+1<rows&&map.getUint32(28+r*12)<=j+1)r++
+ const count=map.getUint32(20+r*12)
+ if(!count||count+s>total||map.getUint32(24+r*12)!==1)throw Error()
+ let len=count*fixed
+ if(!fixed)for(let i=0;i<count;i++)len+=sizes.getUint32(20+4*(s+i))
+ s+=count
+ const start=st.stco?off.getUint32(16+j*4):Number(off.getBigUint64(16+j*8))
+ if(!regions.some(([a,b])=>start>=a&&start+len<=b)||pos+len>=2**32)throw Error()
+ if(st.stco)off.setUint32(16+j*4,pos)
+ else off.setBigUint64(16+j*8,BigInt(pos))
+ parts.push(f.slice(start,start+len))
+ pos+=len
+ }
+ if(s!==total||pos===ft.length+8)throw Error()
+ parts[1]=box('mdat')
+ view(parts[1]).setUint32(0,pos-ft.length)
+ const header=m.mvhd[0],tk=tr.tkhd[0]
+ const duration=view(tk).getUint32(tk[8]?40:28)
+ if(tk[8]&&view(tk).getUint32(36))throw Error()
+ if(header[8])view(header).setBigUint64(32,BigInt(duration))
+ else view(header).setUint32(24,duration)
+ parts.push(box('moov',header,box('trak',tk,...(tr.edts||[]),tr.mdia[0])))
+ return new Blob(parts,{type:'audio/mp4'})
+ }
+ throw Error()
+}
+async function wav(f){
+ if(f.size>200*1024*1024)throw Error('size')
+ const ctx=new AudioContext()
+ let b
+ try{b=await ctx.decodeAudioData(await f.arrayBuffer())}finally{await ctx.close()}
+ const ch=b.numberOfChannels,n=b.length*ch*3
+ if(n>192*1024*1024||ch>2)throw Error('size')
+ const a=new Uint8Array(44+n),v=view(a)
+ a.set(new TextEncoder().encode('RIFF    WAVEfmt                     data'),0)
+ for(const [i,x] of [[4,n+36],[16,16],[24,b.sampleRate],[28,b.sampleRate*ch*3],[40,n]])v.setUint32(i,x,true)
+ for(const [i,x] of [[20,1],[22,ch],[32,ch*3],[34,24]])v.setUint16(i,x,true)
+ const channels=Array.from({length:ch},(_,i)=>b.getChannelData(i))
+ let j=44
+ for(let i=0;i<b.length;i++)for(const c of channels){
+ const x=Math.max(-8388608,Math.min(8388607,Math.round(c[i]*8388608)))
+ a[j++]=x;a[j++]=x>>8;a[j++]=x>>16
+ }
+ return new Blob([a],{type:'audio/wav'})
+}
+const source=el('source'),pick=el('pick'),save=el('save'),state=el('state'),mode=el('mode')
+function reset(){
+ player.pause();player.removeAttribute('src');player.load()
+ if(save.hasAttribute('href'))URL.revokeObjectURL(save.href)
+ save.removeAttribute('href');el('result').hidden=true;state.textContent=''
+}
+el('clear').onclick=reset
+pick.onclick=()=>source.click()
+source.onchange=async()=>{
+ let f=source.files[0]
+ if(!f)return
+ source.value=''
+ reset()
+ const pcm=mode.selectedIndex===1
+ const name=f.name.replace(/\.[^.]+$/,'')+(pcm?'.wav':'.m4a')
+ pick.disabled=mode.disabled=true
+ state.textContent='Extracting audio…'
+ try{
+ const blob=await (pcm?wav:aac)(f)
+ f=null
+ save.download=name
+ player.src=save.href=URL.createObjectURL(blob)
+ save.textContent='Save '+(pcm?'WAV':'M4A')+' · '+(blob.size/1e6).toFixed(2)+' MB'
+ state.textContent=name
+ el('result').hidden=false
+ }catch(e){state.textContent=e.message==='size'?'Too large or too many channels for WAV. Try M4A or use a Mac.':pcm?'Couldn’t decode this file. Check for an audio track or try another format.':'Couldn’t copy AAC. Choose WAV and select the recording again.'}
+ finally{pick.disabled=mode.disabled=false}
+}
+</script></html>

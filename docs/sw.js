@@ -1,7 +1,7 @@
 'use strict';
 
 // The revision and SHA-256 digests are generated from the actual release files.
-const revision = '89560e5e54c90272';
+const revision = 'f50de8e02e2f38fc';
 const assets = {
   "acorn.js": "b0a219e5345e4172cbee60f370ff882dfd3fe6b77f1df82e91bde78b119f7a9c",
   "apps/beeps/index.html": "74fe447227850d4b21922af3c24103f320ab5a44b77b6b366d15679eb03f8d87",
@@ -59,6 +59,7 @@ const assets = {
   "apps/cans/recipe-v3.mjs": "a4b50e08b7dca57abc993a7534219a41437f7e7650d59b69b8a516c15af53b34",
   "apps/cans/styles.css": "f45082681185f1b8bf2379779fa84fb783901155e1da1028ee95a36a4af857b4",
   "apps/care/index.html": "9d249e3f02c2b8e6fa2955e757d5d47756f0d4cc4235988a6612d9d82840949c",
+  "apps/extract/index.html": "935444dcd1b2629a197f95ca48524eb2d0825f0d9773d34b498cabd1887bcd14",
   "apps/road/app.js": "d98de0b31786f5863a5779e427da21f61a1ebd0664089da2727aa0315509266a",
   "apps/road/cover.jpg": "6e7c76aef7cf11e6fd594575e3b78105e73aa6fb1b99b0a82965fe74d35155ce",
   "apps/road/icon-180.png": "32dec8f39e0866bb7aba3b6bebc98c0a5c9058d28d681718c12293c8294548e8",
@@ -91,18 +92,18 @@ const assets = {
   "icon-192.png": "9149e1f8031af98c4540c9fabd7f1f5243f9838a083477a03f9fb84e7e976ec6",
   "icon-512.png": "fbbc4407d6ec745c2cc3c399db312eba7cbfabed29f06e5b77ecc4e3e6949699",
   "icon-store.js": "c5f8e7e96c84353f17b7ca7ee19b3cd01aaeb6809d15e50dd6b397f47760e04f",
-  "icons.js": "17d9664bbd9bfc7510f1b9971ccad54bf96160d808f679928bcf7d6ea7612953",
+  "icons.js": "0eb155a2eabcb223d11fb5bba755f64cb17d2b0c7e0602db37bec147505f91d6",
   "index.html": "ef79ad8caecb4fe30dc4c674aab9c2beb779f91109f5a07bc1d38915e1a3af33",
   "manifest.webmanifest": "df9047e20b152abb8bb6581c8ff327f5a285845bc3539d73f1613015fcfbcf5e",
   "penguins.js": "498679aae4b0ceb205139f11fbbadedcaa934b4d8471d2d48f18f17c1da496dd",
   "pins.js": "8986420a42b14ff924836820df89a4326c90ca2242c02027263d606159609e36",
   "pulse.webp": "7b4a3b8ea87977ab385f4588e65d69d7843d776b407ce67f9af591711018dc42",
-  "registry.js": "8e5792bf89e54b0cca8e16096209c681835eaa8feaa7225570e147c07addf971",
+  "registry.js": "1c0b260512d3223373e0d1191ff562e25478fb2c7e2a560a47344431ebe6b672",
   "runner.js": "837aa18ff67deff54dcd5d4fe75232bba8861828e0ccba8b0525c41916399c5c",
   "studio.css": "84764f782e2dde2445419195d9ffd32ecee2c98e0b36f793b3ef4ad5889a9c50",
   "studio.js": "4fc8aaeb4b57056845f268ba073ca8f2146711b235137f50130345393d3e91a8",
   "suite.js": "2469c84c8055c7ce86ca1fc0c6b7af9672f54ff7dc9b9bb5502a7d1e38ab6b45",
-  "offline.js": "6483fbaaa867041bba000332ebefcc6341652be1aa1933d92f0ec217a7c6dec6"
+  "offline.js": "13fa736a056512581d325a1b761024c891a7cf269849bf661586b635af3bc87a"
 };
 const scope = self.registration.scope;
 const cachePrefix = 'juice-os-shell:' + encodeURIComponent(scope) + ':';

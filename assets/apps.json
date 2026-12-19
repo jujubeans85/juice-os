@@ -32,6 +32,14 @@
     "detail": "Review a batch, make a command or build an audio recipe. Commands run separately in a-Shell."
   },
   {
+    "id": "extract",
+    "name": "Extract Juice",
+    "icon": "extract",
+    "tint": 2,
+    "kind": "suite",
+    "detail": "Copy AAC to M4A or convert to 24-bit WAV. Preview and save audio locally."
+  },
+  {
     "id": "road",
     "name": "Hit the Road Juice",
     "icon": "road",
