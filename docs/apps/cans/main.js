@@ -8,6 +8,8 @@ const saveScriptButton = document.getElementById('save-script');
 const saveLinksButton = document.getElementById('save-links');
 const batchStatus = document.getElementById('batch-status');
 const batchErrors = document.getElementById('batch-errors');
+const destination = document.getElementById('mp3-destination');
+const playerChoice = document.getElementById('dest-player');
 
 const credits = new Map();
 let selectedFormat = 'MP3';
@@ -25,6 +27,35 @@ function showToast(message) {
   }, 1800);
 }
 
+function usePlayer() {
+  return selectedFormat === 'MP3' && playerChoice.checked;
+}
+
+function batchOptions() {
+  return [sourceInput.value, selectedFormat, document.getElementById('playlist-mode').checked,
+    document.getElementById('auto-find').checked, credits, usePlayer() ? 'external' : 'local'];
+}
+
+function showDestination() {
+  const player = usePlayer();
+  const folder = selectedFormat === 'VIDAUD' ? 'VIDEO' : selectedFormat;
+  destination.hidden = selectedFormat !== 'MP3';
+  document.getElementById('player-guide').hidden = !player;
+  document.getElementById('player-script').hidden = !player;
+  document.getElementById('local-guide').hidden = player;
+  document.getElementById('local-copy-help').hidden = player;
+  document.getElementById('file-path').textContent = player
+    ? 'Files → Browse → Your player → Folder selected with pickFolder'
+    : 'Files → On My iPhone / iPad → a-Shell → CRATE → ' + folder;
+  document.getElementById('folder-label').textContent = player
+    ? 'External player / Selected music folder'
+    : 'On My iPad / A-Shell / CRATE / ' + folder;
+  document.getElementById('shell-prompt').textContent = player ? 'After pickFolder, in the player folder' : '[~/Documents]$';
+  document.getElementById('check-command').textContent = player ? 'pwd\nls -lh' : `ls -lh "$HOME/Documents/CRATE/${folder}"`;
+  document.getElementById('script-run').textContent = player ? `sh "$HOME/Documents/${scriptFilename()}"` : 'sh ' + scriptFilename();
+  copyCommand.textContent = player ? 'COPY PLAYER BATCH' : 'COPY BATCH DOWNLOAD';
+}
+
 function buildCommand() {
   const batch = CansCommands.inspect(sourceInput.value);
   const ready = batch.count > 0 && batch.errors.length === 0;
@@ -35,23 +66,19 @@ function buildCommand() {
   batchErrors.hidden = !batch.errors.length;
   sourceInput.setAttribute('aria-invalid', String(batch.errors.length > 0));
   [copyCommand, cleanLinkButton, saveScriptButton, saveLinksButton].forEach(button => { button.disabled = !ready; });
-  const folder = selectedFormat === 'VIDAUD' ? 'VIDEO' : selectedFormat;
-  document.getElementById('file-path').textContent = 'Files → On My iPhone / iPad → a-Shell → CRATE → ' + folder;
-  document.getElementById('folder-label').textContent = 'On My iPad / A-Shell / CRATE / ' + folder;
-  document.getElementById('check-command').textContent = `ls -lh "$HOME/Documents/CRATE/${folder}"`;
-  document.getElementById('script-run').textContent = 'sh ' + scriptFilename();
   try {
-    const command = CansCommands.build(sourceInput.value, selectedFormat, document.getElementById('playlist-mode').checked, document.getElementById('auto-find').checked, credits);
+    const command = CansCommands.build(...batchOptions());
     generatedCommand.textContent = command;
     return command;
   } catch (error) {
     generatedCommand.textContent = error.message;
     copyCommand.disabled = true;
+    saveScriptButton.disabled = true;
     return '';
   }
 }
 
-function scriptFilename() { return `cans-batch-${selectedFormat.toLowerCase()}.sh`; }
+function scriptFilename() { return `cans-batch-${selectedFormat.toLowerCase()}${usePlayer() ? '-player' : ''}.sh`; }
 
 function saveTextFile(filename, text, type) {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -104,9 +131,23 @@ function bootChlomimCommandHelper() {
 
       button.classList.add('active');
       button.setAttribute('aria-pressed', 'true');
+      showDestination();
       buildCommand();
       showToast(`${button.textContent.trim()} selected`);
     });
+  });
+
+  destination.addEventListener('change', () => {
+    showDestination();
+    buildCommand();
+  });
+  document.getElementById('copy-picker').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText('pickFolder');
+      showToast('Paste in a-Shell, then select the music folder');
+    } catch {
+      showToast('Type pickFolder in a-Shell');
+    }
   });
 
   sourceInput?.addEventListener('input', () => {
@@ -143,7 +184,7 @@ function bootChlomimCommandHelper() {
     if (!command) return;
     try {
       await navigator.clipboard.writeText(command);
-      showToast('Batch copied — paste in a-Shell, then Return');
+      showToast(usePlayer() ? 'Paste in the player folder, then confirm the path' : 'Batch copied — paste in a-Shell, then Return');
     } catch {
       showToast('copy failed — select command manually');
     }
@@ -152,7 +193,7 @@ function bootChlomimCommandHelper() {
   saveScriptButton.addEventListener('click', () => {
     if (!buildCommand()) return;
     try {
-      saveTextFile(scriptFilename(), CansCommands.script(sourceInput.value, selectedFormat, document.getElementById('playlist-mode').checked, document.getElementById('auto-find').checked, credits), 'text/plain;charset=utf-8');
+      saveTextFile(scriptFilename(), CansCommands.script(...batchOptions()), 'text/plain;charset=utf-8');
       showToast('Script ready — save to a-Shell, then run it');
     } catch (error) { showToast('Could not save script: ' + error.message); }
   });
@@ -182,6 +223,7 @@ function bootChlomimCommandHelper() {
     } catch (error) { showToast(error.message); }
     finally { event.target.value = ''; }
   });
+  showDestination();
   buildCommand();
   if(window.parent!==window)window.parent.postMessage({type:'juice:cans-ready'},location.origin);
 }

@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 
 <title>Juice Cans</title>
-<link rel="stylesheet" href="styles.css?v=20261105-batch">
+<link rel="stylesheet" href="styles.css?v=20261223-player">
 
 
 <!-- JUICE app identity: keep icon, page accent and share image aligned. -->
@@ -65,14 +65,38 @@
       <button class="format-btn" data-format="VIDEO" aria-pressed="false" type="button">VIDEO</button>
       <button class="format-btn" data-format="VIDAUD" aria-pressed="false" type="button">VID + AUD</button>
     </div>
+    <fieldset id="mp3-destination">
+      <legend>Save MP3s to</legend>
+      <div class="destination-options">
+        <label>
+          <input type="radio" name="destination" value="local" id="dest-local" checked>
+          <span>This device</span>
+        </label>
+        <label>
+          <input type="radio" name="destination" value="external" id="dest-player" aria-controls="player-guide">
+          <span>External player</span>
+        </label>
+      </div>
+      <p id="local-guide">a-Shell → CRATE → MP3</p>
+      <div id="player-guide" hidden>
+        <ol>
+          <li>Connect the player or drive. Check it appears in Files.</li>
+          <li>In a-Shell, run <code>pickFolder</code> and select the player’s writable music folder.
+            <button id="copy-picker" type="button">Copy pickFolder</button>
+          </li>
+          <li>Copy the batch below. Paste it in the same a-Shell window and press Return. Check the path, then type <b>y</b> and press Return.</li>
+        </ol>
+        <p>Keep the player connected until the batch finishes. Retry lists and logs stay in a-Shell → CRATE → MP3.</p>
+      </div>
+    </fieldset>
     <div class="mini-controls batch-actions" role="group" aria-label="batch download controls">
       <button id="copy-command" class="copy-btn" type="button" disabled>COPY BATCH DOWNLOAD</button>
       <button id="save-script" class="copy-btn" type="button" disabled>SAVE BATCH SCRIPT (.sh)</button>
     </div>
 
-    <p class="helper-note">Tap <b>COPY BATCH DOWNLOAD</b>, open a-Shell, paste and press Return. One command downloads the whole batch in your chosen format. Cans checks streams first and tries another format on failure.</p>
-    <p class="helper-note"><b>Optional retry for unresolved links</b> · Start with an empty batch. Import the Cans-retry TXT from the output folder and choose the same mode. For a failed playlist, enable whole playlists again. Already saved files are protected.</p>
-    <p class="helper-note" id="script-help">Or save the script into a-Shell’s Documents folder and run <code id="script-run">sh cans-batch-mp3.sh</code>.</p>
+    <p class="helper-note" id="local-copy-help">Tap <b>COPY BATCH DOWNLOAD</b>, open a-Shell, paste and press Return. One command downloads the whole batch in your chosen format. Cans checks streams first and tries another format on failure.</p>
+    <p class="helper-note"><b>Optional retry for unresolved links</b> · Start with an empty batch. Import the Cans-retry TXT from the format folder in CRATE and choose the same format and destination. For a failed playlist, enable whole playlists again. Already saved files are protected.</p>
+    <p class="helper-note" id="script-help">Or save the script in a-Shell’s Documents folder. <span id="player-script" hidden>Use <code>pickFolder</code> to open the player’s music folder first. </span>Run <code id="script-run">sh cans-batch-mp3.sh</code>.</p>
     <p class="helper-note">This page prepares the batch; media downloads run in a-Shell with yt-dlp and ffmpeg installed.</p>
   </section>
 
@@ -84,7 +108,7 @@
 
   <aside class="shell-panel show" id="shell-panel" aria-live="polite">
     <b>COPY THIS AFTER:</b>
-    <pre class="prompt-line">[~/Documents]$</pre>
+    <pre class="prompt-line" id="shell-prompt">[~/Documents]$</pre>
 
     <b>Generated command</b>
     <code id="generated-command">Paste a clean link first.</code>
@@ -97,7 +121,7 @@
 
     <b>Troubleshooting</b>
     <code>If a URL fails, check the complete original link; keep video and playlist IDs.
-If a file is missing, check the selected CRATE folder and a-Shell’s errors.
+If a file is missing, check the selected destination and a-Shell’s errors.
 If yt-dlp is missing, run: pip install --upgrade yt-dlp
 If shell gets weird, cancel and return to prompt before pasting again</code>
 
@@ -109,9 +133,9 @@ If shell gets weird, cancel and return to prompt before pasting again</code>
 <footer>FOR CHLOBO N MIMI · PERSONAL LAB · JUICE PLUR</footer>
 <div role="status" class="toast" id="toast">ready</div>
 
-<script src="command-builder.js?v=20261220-auto"></script>
+<script src="command-builder.js?v=20261223-player"></script>
 <script src="find-recordings.js?v=20261220-auto"></script>
-<script src="main.js?v=20261220-auto"></script>
+<script src="main.js?v=20261223-player"></script>
 </body>
 </html>
 

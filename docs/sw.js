@@ -1,7 +1,7 @@
 'use strict';
 
 // The revision and SHA-256 digests are generated from the actual release files.
-const revision = 'c14a85269367112a';
+const revision = '1453f9b00e2c7349';
 const assets = {
   "acorn.js": "b0a219e5345e4172cbee60f370ff882dfd3fe6b77f1df82e91bde78b119f7a9c",
   "apps/beeps/index.html": "74fe447227850d4b21922af3c24103f320ab5a44b77b6b366d15679eb03f8d87",
@@ -46,18 +46,18 @@ const assets = {
   "apps/brush/working.css": "7dfe9ffc071e0d886a6d7fea223a29a88269e8b9f3a3630aa91c98813a8120e5",
   "apps/brush/working.js": "df3658bf43c15ae4a3bbc6b79bdd678f0aac812b540dad91ef49959afdd27e8f",
   "apps/cans/assets/IMG_0511.jpeg": "796b165e7591726de41b8a29e6938c037fa9540894c94bf6aeefff6360b190be",
-  "apps/cans/command-builder.js": "4c415aa1e66332080baabe6735f7d9a85aec191bd1578bda774ae8923463835d",
+  "apps/cans/command-builder.js": "fd7ba819d6c627a5afc38c27cae4ed9b039d78d9be4ebe33c0c4e5e8c1c17719",
   "apps/cans/find-recordings.js": "a38d71d5cf385741d878bbd92ade190f5b620b3bf0c9a1211c6feb9d486750d9",
   "apps/cans/identity/icon-180.png": "69ea6d32f1a6aa1b3ea6f388a168c3f55f850d91bd52701cb37c933edda7970b",
   "apps/cans/identity/icon.svg": "62b4ae899d230f1f2b190d27205a587c9a2a7d87e252baab68c2e54df780fea4",
   "apps/cans/identity/identity.css": "1be7c1a537045e47886919e36c4dfee5f2666e07ba0aa8b78a0279bd75498f43",
-  "apps/cans/index.html": "be5488b218220ba0ec2aa7997bf6cd81c91995fcbac154dfe413754302a14a6b",
-  "apps/cans/main.js": "84a3d8f764ff6454673c38b6fb8cda60f6a82404d5aebf1e811f4bb17c405412",
+  "apps/cans/index.html": "df6daa480de76236ef6ee4bafba17e5c3778b93d66ca0979fc5a3f02bd2d03cf",
+  "apps/cans/main.js": "b246ee6951890ce1af14cf50a0f925b233a14fa1ca50131b051229769fdef423",
   "apps/cans/prompt-v3.1.js": "7ff81e5932799c1f3db46601fef287c3f867ded2eee3f7880e9f4082896781a6",
   "apps/cans/prompt-v3.css": "1d7a5dbcef56f956044a050d0f2f0336b6917269533a3051537fbb56918de51e",
   "apps/cans/prompt.html": "f379aa22dd332e96bc2d1c014dbaa6a5a5c8242911647d285cd626074d826afd",
   "apps/cans/recipe-v3.mjs": "a4b50e08b7dca57abc993a7534219a41437f7e7650d59b69b8a516c15af53b34",
-  "apps/cans/styles.css": "f45082681185f1b8bf2379779fa84fb783901155e1da1028ee95a36a4af857b4",
+  "apps/cans/styles.css": "90db507fe5ae085e3def365518c701be878c32b133ecdc09928fb3cad1dcd569",
   "apps/care/index.html": "9d249e3f02c2b8e6fa2955e757d5d47756f0d4cc4235988a6612d9d82840949c",
   "apps/extract/index.html": "935444dcd1b2629a197f95ca48524eb2d0825f0d9773d34b498cabd1887bcd14",
   "apps/play-art/index.html": "7b282dccb33101eea910c0db7de4367a4420ffedf5aa50cd768d2ca30b770dfa",
@@ -104,7 +104,7 @@ const assets = {
   "studio.css": "84764f782e2dde2445419195d9ffd32ecee2c98e0b36f793b3ef4ad5889a9c50",
   "studio.js": "4fc8aaeb4b57056845f268ba073ca8f2146711b235137f50130345393d3e91a8",
   "suite.js": "2469c84c8055c7ce86ca1fc0c6b7af9672f54ff7dc9b9bb5502a7d1e38ab6b45",
-  "offline.js": "1ab7595d11877a2e265e211f4e3f802ce509212d46abef520fdcade3ddcbedde"
+  "offline.js": "4e6a3e7f467c3fd9668580f50aa2c13c096e3e588c125a6a6f8f83a72bf0fa00"
 };
 const scope = self.registration.scope;
 const cachePrefix = 'juice-os-shell:' + encodeURIComponent(scope) + ':';

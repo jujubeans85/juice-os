@@ -296,3 +296,51 @@ button:disabled { cursor:not-allowed; }
 #scan-receipt li,#scan-receipt p {color:#fff;line-height:1.5;font:500 15px/1.5 system-ui,sans-serif;text-transform:none;letter-spacing:0}
 #scan-receipt [hidden],#scan-receipt[hidden] {display:none!important}
 #scan-receipt textarea {width:100%;font:16px monospace}
+
+#mp3-destination {
+  margin:20px 0 0;
+  min-width:0;
+  padding:10px 14px 14px;
+  border:1px solid #bd7046;
+  border-radius:16px;
+  background:rgba(15,8,4,.5);
+  font:500 1rem/1.45 system-ui,sans-serif;
+}
+#mp3-destination legend { color:#ffcb9f; padding:0 6px; font-weight:700; }
+.destination-options { display:flex; flex-wrap:wrap; gap:8px; }
+.destination-options label {
+  flex:1 1 145px;
+  display:flex;
+  gap:8px;
+  padding:8px 10px;
+  align-items:center;
+  min-height:var(--juice-touch);
+  cursor:pointer;
+  border:1px solid #b98c7266;
+  border-radius:12px;
+  color:#fff;
+  font-size:.94rem;
+}
+.destination-options label:has(:checked) {
+  background:#ffcb9f;
+  border-color:#ffcb9f;
+  color:#211109;
+  font-weight:700;
+}
+.destination-options input { margin:0; width:20px; height:20px; accent-color:#833c15; }
+#mp3-destination p { color:var(--cream); font:500 .9rem/1.45 system-ui,sans-serif; margin:12px 0 0; }
+#player-guide ol { margin:14px 0 0; padding-left:1.5em; color:#fff; }
+#player-guide li + li { margin-top:8px; }
+#player-guide li::marker, #player-guide b { color:#ffcb9f; font-weight:700; }
+#player-guide code { user-select:all; -webkit-user-select:all; }
+#copy-picker {
+  display:block;
+  margin-top:10px;
+  min-height:var(--juice-touch);
+  padding:8px 16px;
+  background:#432518;
+  border:1px solid #bd7046;
+  border-radius:24px;
+  font:700 .95rem system-ui,sans-serif;
+  color:#ffdbb9;
+}

@@ -46,10 +46,42 @@
     if (result.errors.length) throw new Error(result.errors.join('\n'));
     return result.urls;
   }
-  function build(text, format = 'MP3', playlist = false, auto = true, credits = new Map()) {
-    return buildURLs(urls(text), format, playlist, auto, credits);
+  // pickFolder grants a-Shell access to the chosen directory. No device path
+  // crosses the clipboard, and the browser never needs to see its contents.
+  const playerSetup = String.raw`import os, sys
+# Keep removable media out of the Python module search path.
+sys.path[:] = [p for p in sys.path if p and os.path.realpath(p) != os.getcwd()]
+from pathlib import Path
+import tempfile
+folder = Path.cwd().resolve()
+home = Path.home().resolve()
+if folder == home or home in folder.parents or folder == folder.parent:
+    sys.exit("Cans: run pickFolder and choose the music folder on your player first.")
+print("MP3 destination:", str(folder))
+try:
+    if input("Save MP3s here? [y/N] ").strip().lower() not in ("y", "yes"):
+        sys.exit("Cans: cancelled.")
+except (EOFError, KeyboardInterrupt):
+    sys.exit("Cans: cancelled.")
+try:
+    selected = folder.stat()
+    with tempfile.NamedTemporaryFile(dir=folder, prefix=".cans-") as probe:
+        probe.write(b"MP3")
+        probe.flush()
+except OSError as err:
+    sys.exit("Cans: cannot write to this folder. Check the player and run pickFolder again. " + str(err))
+def check_player():
+    try:
+        if os.path.samestat(selected, folder.stat()) and os.access(folder, os.W_OK):
+            return
+    except OSError:
+        pass
+    sys.exit("Cans: player unavailable. Reconnect it, run pickFolder and repeat the batch.")
+`;
+  function build(text, format = 'MP3', playlist = false, auto = true, credits = new Map(), destination = 'local') {
+    return buildURLs(urls(text), format, playlist, auto, credits, destination);
   }
-  function buildURLs(links, format = 'MP3', playlist = false, auto = true, credits = new Map()) {
+  function buildURLs(links, format = 'MP3', playlist = false, auto = true, credits = new Map(), destination = 'local') {
     const modes = {
       MP3: ['-x', '--audio-format', 'mp3', '--audio-quality', '0'],
       WAV: ['-x', '--audio-format', 'wav'],
@@ -57,6 +89,8 @@
       VIDAUD: ['--write-thumbnail', '--embed-metadata', '--merge-output-format', 'mp4']
     };
     if (!Object.hasOwn(modes, format)) throw new Error('Choose a supported format.');
+    const player = destination === 'external';
+    if (destination !== 'local' && (!player || format !== 'MP3')) throw new Error('Choose MP3 for an external player.');
     const folder = format === 'VIDAUD' ? 'VIDEO' : format;
     const selectors = folder === 'VIDEO'
       ? ['bv*+ba/b', 'b[ext=mp4]/b/bv[ext=mp4]+ba[ext=m4a]/bv+ba']
@@ -68,11 +102,12 @@
     if (auto && !root.JuiceFind && typeof require === 'function') require('./find-recordings.js');
     const hints = links.map(url => credits.get(url) || ['', '']);
     const payload = btoa(Array.from(new TextEncoder().encode(JSON.stringify(hints)), b => String.fromCharCode(b)).join(''));
-    const runner = String.raw`import sys, uuid, tempfile, yt_dlp
+    const runner = String.raw`${player ? playerSetup : ''}import sys, uuid, tempfile, yt_dlp
 from pathlib import Path
-folder = Path.home() / "Documents" / "CRATE" / "${folder}"
-folder.mkdir(parents=True, exist_ok=True)
-retry = folder / ("Cans-retry-${format}-" + uuid.uuid4().hex[:10] + ".txt")
+crate = Path.home() / "Documents" / "CRATE" / "${folder}"
+crate.mkdir(parents=True, exist_ok=True)
+${player ? '' : 'folder = crate'}
+retry = crate / ("Cans-retry-${format}-" + uuid.uuid4().hex[:10] + ".txt")
 args = ${JSON.stringify(args)} + ["-P", str(folder)]
 import re, unicodedata, json, base64
 from urllib.parse import urlsplit, parse_qs
@@ -82,12 +117,15 @@ failed = []
 recovered = 0
 def download(url):
     for attempt, selector in enumerate(${JSON.stringify(selectors)}):
+        ${player ? 'check_player()' : ''}
         if attempt:
             print("Cans: trying an alternative format")
         try:
             opts = yt_dlp.parse_options(args + ["--download-archive", archive, "-f", selector, "--", url])
             with yt_dlp.YoutubeDL(opts.ydl_opts) as ydl:
-                if ydl.download([url]) == 0:
+                result = ydl.download([url])
+                ${player ? 'check_player()' : ''}
+                if result == 0:
                     return True
         except Exception as err:
             print("Cans:", err)
@@ -139,6 +177,7 @@ def alternatives(url,hint):
 ` : 'def alternatives(url,hint): return ()'}
 with tempfile.TemporaryDirectory() as tmp:
     archive = str(Path(tmp) / "done.txt")
+    ${player ? 'args += ["--ignore-config", "--windows-filenames", "-P", "temp:" + tmp]' : ''}
     for url,hint in zip(urls,hints):
         if download(url): continue
         replacement = None
@@ -162,8 +201,8 @@ if failed:
     sys.exit(1)`;
     return 'python3 -c ' + quote('exec(' + JSON.stringify(runner) + ')') + ' ' + quote(payload) + ' ' + links.map(quote).join(' ');
   }
-  function script(text, format = 'MP3', playlist = false, auto = true, credits = new Map()) {
-    const command = build(text, format, playlist, auto, credits);
+  function script(text, format = 'MP3', playlist = false, auto = true, credits = new Map(), destination = 'local') {
+    const command = build(text, format, playlist, auto, credits, destination);
     return `#!/bin/sh\n# Cans: ${urls(text).length} URLs, ${format}. Run in a-Shell with yt-dlp and ffmpeg installed.\n# Downloads continue past unavailable items; review any errors in a-Shell.\n# Existing files are not overwritten.\n${command}\n`;
   }
   // Scanner writes canonical recording links. Search pages and OCR text are never inputs.
