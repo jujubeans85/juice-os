@@ -8,6 +8,14 @@
     "detail": "Handwriting, audio, animation and full-song film export. Keep a backup of your sheets."
   },
   {
+    "id": "play-art",
+    "name": "Play Art Layers",
+    "icon": "layers",
+    "tint": 0,
+    "kind": "suite",
+    "detail": "Choose a local Play Art 1.5 file or paste a shared link. Links need a connection."
+  },
+  {
     "id": "beeps",
     "name": "Between Beeps",
     "icon": "beeps",

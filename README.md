@@ -12,8 +12,9 @@ An always-dark iPad Home Screen for small, trusted HTML apps. Install once, then
 
 ## Included in JUICE OS 1.4
 
-The web edition serves Juice Brush, Between Beeps, Juice Scanner, Juice Cans, Extract Juice, Hit the Road Juice and Care Desk from `docs/apps/`. Juice Swapper uses the same editor as the toolbar. The shell caches their static files as one release. Each tool opens only when tapped. Use Home to exit. Save edits before returning home.
+The web edition serves Juice Brush, Play Art Layers, Between Beeps, Juice Scanner, Juice Cans, Extract Juice, Hit the Road Juice and Care Desk from `docs/apps/`. Juice Swapper uses the same editor as the toolbar. The shell caches their static files as one release. Each tool opens only when tapped. Use Home to exit. Save edits before returning home.
 
+- [Play Art Layers](https://jujubeans85.github.io/juice-os/?app=play-art) opens local Play Art 1.5 files offline or a shared piece online. Keep invitation links out of the repository.
 - [Extract Juice](https://jujubeans85.github.io/juice-os/?app=extract) copies the first compatible AAC track from a standard MP4 or MOV to M4A. For other browser-decodable files, select 24-bit WAV. Preview and save before leaving. No video is uploaded or deleted.
 - In **Juice Scanner**, choose the screenshots together. **Auto to Cans** is on by default in JUICE OS. It waits for the last image, joins stacked artist and title lines where there is supporting evidence, and checks saved and bundled links first. Previous editable scans keep their raw text. To correct a layout tap the image and choose the reading order. **Stop lookup** pauses the run. **Resume & send** or **Match & send** picks it up again.
 - Photos stay on the device. Online searches use the artist and title with YouTube Music via ytm.vrma.dev, SoundCloud, MusicBrainz, Wikidata and TheAudioDB. SoundCloud uses the bundled public CRATE MAP catalogue, recording references and matching public track widgets. It has no authenticated keyword search in this web edition. A catalogue entry can later go offline.
@@ -21,7 +22,7 @@ The web edition serves Juice Brush, Between Beeps, Juice Scanner, Juice Cans, Ex
 - Turn off **Auto to Cans** to stay in Scanner and check both platforms. Use **Save CSV** or **Copy TXT** even when there are zero links. **Copy links** and **More exports → Recording URLs only · CSV** export direct links. Cans ignores search and raw text columns in full CSVs.
 - In **Between Beeps**, tap **Juice Brush** to load the bundled recording in Music. A separate tap starts playback.
 - A fresh install provides the apps. It never copies another device’s data. Use Care Desk’s own **Save encrypted backup** and **Restore backup** for the log. Brush sheets, Scanner catalogues, Cans recipes and route preferences have independent storage. Keep original files for any items you imported yourself.
-- The lightweight Folio edition includes Message Desk, Juice Swapper, Pin and GUARD. Its seven additional tiles open the web edition. Use the Home Screen edition for the complete offline set.
+- The lightweight Folio edition includes Message Desk, Juice Swapper, Pin and GUARD. Its suite tiles open the web edition. Use the Home Screen edition for the complete offline set.
 
 ## JUICE Pin and Juice Swapper
 

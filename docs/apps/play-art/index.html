@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src 'self' about: https://jujubeans85.github.io/play/; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Play Art Layers</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f5ede2;background:radial-gradient(ellipse 75% 55% at 50% 28%,#362415,#0d0e13);font:500 16px system-ui;min-height:100dvh;display:grid;place-items:center}
+main{padding:28px 0;text-align:center;width:min(87vw,340px)}svg{width:86px;height:86px}h1{font-size:30px;letter-spacing:-1px;margin:14px 0 32px}button,input{font:inherit;border:0;border-radius:16px;min-height:52px;color:inherit}button{background:#f8ca7b;color:#271b11;font-weight:650;cursor:pointer;padding:0 17px}#choose{width:100%}form{display:flex;gap:8px;margin-top:15px}input{min-width:0;background:#ffffff0c;box-shadow:inset 0 0 0 1px #ffffff2e;flex:1;padding:0 12px}input::placeholder{color:#c9c1b8}form button{background:#ffffff1f;color:white}p{min-height:46px;color:#fdd797;font-size:14px}iframe{border:0;background:#04070b;position:fixed;inset:0;width:100%;height:100%}
+</style></head>
+<body><main>
+<svg viewBox="0 0 96 96" fill="none" stroke="#ffd487" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M7 30 48 8 89 30 48 52Z" fill="#ffbb4f38"/><path d="m8 48 40 22 40-22" opacity=".86"/><path d="m8 66 40 22 40-22" opacity=".56"/></svg>
+<h1>Play Art Layers</h1>
+<button id="choose">Open a painting</button><input hidden type="file" id="file" accept=".html,.htm,text/html">
+<form autocomplete="off"><input id="link" aria-label="Play Art link" placeholder="Paste a Play Art link" spellcheck="false" autocapitalize="off" required><button>Play</button></form>
+<p role="status"></p></main>
+<script>
+const $=id=>document.getElementById(id),msg=document.querySelector('p')
+document.querySelector('form').onsubmit=e=>{
+ e.preventDefault()
+ const url=$('link').value.trim()
+ if(!/^https:\/\/jujubeans85\.github\.io\/play\/[a-f0-9]{24}\/#[A-Za-z0-9_-]{43}$/.test(url)){msg.textContent='Paste the full link, including the part after #.';return}
+ $('link').value=''
+ location.replace(url)
+}
+$('choose').onclick=()=>$('file').click()
+$('file').onchange=async()=>{
+ const f=$('file').files[0]
+ if(!f)return
+ $('file').value=''
+ try{
+  if(f.size>32*1024*1024)throw Error()
+  const text=await f.text()
+  const shell=text.replace(/(<script id="play-art-mix" type="application\/json">)[^<]+(<\/script>)/,'$1$2')
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(shell))
+  if(shell===text||Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')!=='32f86d1259dec5ee6177d553ff601292a674547c143da617ee32ec72ba581bea')throw Error()
+  const frame=document.createElement('iframe')
+  frame.setAttribute('sandbox','allow-scripts allow-downloads')
+  frame.title='Play Art'
+  frame.allow='autoplay'
+  frame.srcdoc=text
+  document.body.replaceChildren(frame)
+ }catch{msg.textContent='Choose a Play Art Layers 1.5 HTML file. Older instruments can open in Folio.'}
+}
+</script></body></html>

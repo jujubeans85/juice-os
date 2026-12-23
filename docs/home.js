@@ -138,7 +138,7 @@ function render(){
  }
  const add=$el('button','launch'),plus=$el('span','tile add');plus.innerHTML=glyph('plus');
  add.append(plus,$el('span','','Add app'));add.onclick=addApp;dock.append(add);
- dock.style.setProperty('--cols',String(Math.min(6,apps.length+1)));
+ dock.style.setProperty('--cols',String(Math.min(7,apps.length+1)));
  $('clock').className=config.style;tick();
  const paper=$('canvas'),photo=config.photos.find(p=>p.id===config.paper);
  $('home').classList.toggle('withphoto',!!photo);paper.classList.toggle('photo',!!photo);
@@ -856,9 +856,9 @@ function install(){
  if(!stand)parts.push(heading('Install on iPad'),help('Open in Safari. Tap Share, then Add to Home Screen. Turn on Open as Web App and tap Add. Open that icon once while online and wait for Offline ready.'));
  parts.push(action('Check for updates',async()=>{notify('Checking the latest release…');const msg=await window.checkUpdate();install();notify(msg)},'strong','update'),action('Check & repair offline files',async()=>{await window.repairOffline();install()},'','download'))
  }
- parts.push(heading('On this device'),help('JUICE OS includes seven apps and Message Desk. Perch Studio uses your private file. A globe on an icon means a separate website. For local storage protection, ask the browser to keep this app’s files. Keep a backup too.'));
+ parts.push(heading('On this device'),help('Play Art Layers opens local 1.5 files offline. Shared links need a connection. Perch Studio uses your private file. A globe on an icon means a separate website. For local storage protection, ask the browser to keep this app’s files. Keep a backup too.'));
  if(navigator.storage?.persist)parts.push(action('Request persistent storage',async()=>notify(await navigator.storage.persist()?'Storage protection granted.':'Storage protection unavailable. Keep a backup.')));
- if(!portable)parts.push(heading('Folio edition'),help('The smaller file includes Message Desk, Juice Swapper, Pin and GUARD. Its six other app tiles open this web edition in Safari.'),action('Download Folio ZIP',()=>{const a=$el('a');a.href='./JUICE-OS-Folio.zip';a.download='JUICE-OS-Folio.zip';a.click()},'','download'));
+ if(!portable)parts.push(heading('Folio edition'),help('The smaller file includes Message Desk, Juice Swapper, Pin and GUARD. Its suite tiles open this web edition in Safari.'),action('Download Folio ZIP',()=>{const a=$el('a');a.href='./JUICE-OS-Folio.zip';a.download='JUICE-OS-Folio.zip';a.click()},'','download'));
  show('Offline & updates',null,...parts)
 }
 document.querySelectorAll('[data-icon]').forEach(n=>n.innerHTML=glyph(n.dataset.icon));

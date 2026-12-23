@@ -48,7 +48,7 @@ async function browserTest(){
    const rect=e=>e.getBoundingClientRect();
    const dock=el('dock'),tiles=Array.from(dock.children);
    const bad=[];
-   if(tiles.length!==12)bad.push('count');
+   if(tiles.length!==shell().defaultView.JUICE_APPS.length+1)bad.push('count');
    if(dock.scrollHeight>dock.clientHeight+2)bad.push('dock '+dock.scrollHeight+'/'+dock.clientHeight);
    if(rect(el('clock')).bottom>rect(dock).top)bad.push('clock');
    if(rect(el('top').querySelector('.tools')).right>w)bad.push('toolbar');
@@ -66,6 +66,10 @@ async function browserTest(){
   const old=shell();
   app.src='/juice-os/?launch=offline';
   await waitFor('Cold start from cache',()=>shell()!==old&&el('offlabel')?.textContent==='Offline ready');
+  await open('play-art',()=>current().querySelector('input') && current().URL.endsWith('/apps/play-art/index.html'));
+  await home();
+  await open('extract',()=>inner('mode')&&inner('pick'));
+  await home();
   await open('road',()=>inner('place-list')?.childElementCount>0);
   await home();
   await open('care',()=>inner('pass')&&inner('repeat')&&current().querySelector('[data-act="restore"]'));
@@ -219,7 +223,7 @@ async function browserTest(){
   await finish(null);
  }catch(error){await finish(error.message)}
 }
-test('browser opens the seven apps offline and transfers both the links and the original audio',
+test('browser opens bundled entry points offline and transfers both the links and the original audio',
  {skip:existsSync(chrome)?false:'Run on Linux with Google Chrome or set CHROME_BIN.',timeout:155000},async t=>{
  const temp=mkdtempSync(join(tmpdir(),'juice-test-'));
  const root=new URL('../docs/',import.meta.url);

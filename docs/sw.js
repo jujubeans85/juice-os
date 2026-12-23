@@ -1,7 +1,7 @@
 'use strict';
 
 // The revision and SHA-256 digests are generated from the actual release files.
-const revision = 'f50de8e02e2f38fc';
+const revision = 'c14a85269367112a';
 const assets = {
   "acorn.js": "b0a219e5345e4172cbee60f370ff882dfd3fe6b77f1df82e91bde78b119f7a9c",
   "apps/beeps/index.html": "74fe447227850d4b21922af3c24103f320ab5a44b77b6b366d15679eb03f8d87",
@@ -60,6 +60,7 @@ const assets = {
   "apps/cans/styles.css": "f45082681185f1b8bf2379779fa84fb783901155e1da1028ee95a36a4af857b4",
   "apps/care/index.html": "9d249e3f02c2b8e6fa2955e757d5d47756f0d4cc4235988a6612d9d82840949c",
   "apps/extract/index.html": "935444dcd1b2629a197f95ca48524eb2d0825f0d9773d34b498cabd1887bcd14",
+  "apps/play-art/index.html": "7b282dccb33101eea910c0db7de4367a4420ffedf5aa50cd768d2ca30b770dfa",
   "apps/road/app.js": "d98de0b31786f5863a5779e427da21f61a1ebd0664089da2727aa0315509266a",
   "apps/road/cover.jpg": "6e7c76aef7cf11e6fd594575e3b78105e73aa6fb1b99b0a82965fe74d35155ce",
   "apps/road/icon-180.png": "32dec8f39e0866bb7aba3b6bebc98c0a5c9058d28d681718c12293c8294548e8",
@@ -86,24 +87,24 @@ const assets = {
   "fonts/space-grotesk-OFL.txt": "18a4de52385f6b988782639d5d0cc1326e5a8c2de9a7f01d7b20d9aedcc60943",
   "guard.css": "a551e71e614a53859e32d4f0ca7c7d71b2e0a5279f34a3cb3f3e32a255528248",
   "guard.js": "f988d31a8030624d86ef4c83c1bd1b32ecfddced7897efead5993a872976aebd",
-  "home.css": "c498d900cd61865b72837e118139f8c0b46127fb0f5b7fa83d4854ae4055805d",
-  "home.js": "b3016051d766385be2e4e97faec78963b26c9acfdc70616c42e485d5426d64b2",
+  "home.css": "526df59ec346746a3802e977fc1de754479626aa569023d1be95c7d65658f8aa",
+  "home.js": "31190f9c509df898ab856e5e2f25b3149151e49dd7e56907747f460711e3a72f",
   "icon-180.png": "886803196b7ac6ba663c33ce4829f46a48b97f5b1c7f6d4c227073cc03babd74",
   "icon-192.png": "9149e1f8031af98c4540c9fabd7f1f5243f9838a083477a03f9fb84e7e976ec6",
   "icon-512.png": "fbbc4407d6ec745c2cc3c399db312eba7cbfabed29f06e5b77ecc4e3e6949699",
   "icon-store.js": "c5f8e7e96c84353f17b7ca7ee19b3cd01aaeb6809d15e50dd6b397f47760e04f",
-  "icons.js": "0eb155a2eabcb223d11fb5bba755f64cb17d2b0c7e0602db37bec147505f91d6",
+  "icons.js": "9e0602e159956556900e540f9e8717793c904c9a7c224e624849a207d557b3f2",
   "index.html": "ef79ad8caecb4fe30dc4c674aab9c2beb779f91109f5a07bc1d38915e1a3af33",
   "manifest.webmanifest": "df9047e20b152abb8bb6581c8ff327f5a285845bc3539d73f1613015fcfbcf5e",
   "penguins.js": "498679aae4b0ceb205139f11fbbadedcaa934b4d8471d2d48f18f17c1da496dd",
   "pins.js": "8986420a42b14ff924836820df89a4326c90ca2242c02027263d606159609e36",
   "pulse.webp": "7b4a3b8ea87977ab385f4588e65d69d7843d776b407ce67f9af591711018dc42",
-  "registry.js": "1c0b260512d3223373e0d1191ff562e25478fb2c7e2a560a47344431ebe6b672",
+  "registry.js": "3b680df6345a6bde174d7086d239444a4bba72d2ff3d3ee9f7ce87a616407095",
   "runner.js": "837aa18ff67deff54dcd5d4fe75232bba8861828e0ccba8b0525c41916399c5c",
   "studio.css": "84764f782e2dde2445419195d9ffd32ecee2c98e0b36f793b3ef4ad5889a9c50",
   "studio.js": "4fc8aaeb4b57056845f268ba073ca8f2146711b235137f50130345393d3e91a8",
   "suite.js": "2469c84c8055c7ce86ca1fc0c6b7af9672f54ff7dc9b9bb5502a7d1e38ab6b45",
-  "offline.js": "13fa736a056512581d325a1b761024c891a7cf269849bf661586b635af3bc87a"
+  "offline.js": "1ab7595d11877a2e265e211f4e3f802ce509212d46abef520fdcade3ddcbedde"
 };
 const scope = self.registration.scope;
 const cachePrefix = 'juice-os-shell:' + encodeURIComponent(scope) + ':';

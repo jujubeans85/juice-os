@@ -7,11 +7,11 @@ const read=f=>readFileSync(new URL('../docs/'+f,import.meta.url),'utf8');
 const registry=JSON.parse(readFileSync(new URL('../assets/apps.json',import.meta.url)));
 const pages=registry.filter(a=>a.kind==='suite');
 const scripts=html=>[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(m=>!m[1].includes('application/json')&&!m[1].includes('src=')).map(m=>m[2]);
-test('the seven requested names have stable IDs, local entry points and one editor',()=>{
+test('the bundled apps have stable IDs, local entry points and one editor',()=>{
  const apps=registry.filter(a=>['suite','swapper'].includes(a.kind));
  assert.deepEqual(Object.fromEntries(apps.map(a=>[a.id,a.name])),{
   scan:'Juice Scanner',cans:'Juice Cans',road:'Hit the Road Juice',care:'Care Desk',
-  brush:'Juice Brush',beeps:'Between Beeps',swap:'Juice Swapper'
+  brush:'Juice Brush','play-art':'Play Art Layers',extract:'Extract Juice',beeps:'Between Beeps',swap:'Juice Swapper'
  });
  assert.equal(registry.filter(a=>a.kind==='swapper').length,1);
  assert.equal(new Set(registry.map(a=>a.id)).size,registry.length);
@@ -69,6 +69,13 @@ test('only the active registered child can hand off links or a recording',()=>{
  const {mount,validLinks}=win.JuiceSuite;
  const area={replaceChildren(p,f){this.f=f;f.contentWindow.location=new URL(f.src)}};
  const jump=[],open=(id,payload)=>jump.push({id,payload}),notice=()=>{};
+ const player=registry.find(a=>a.id==='play-art');
+ const leave=mount(area,player,null,open,notice);
+ assert.equal(area.f.src,baseURI+'apps/play-art/index.html');
+ assert.equal(area.f.referrerPolicy,'no-referrer');
+ assert.equal(area.f.title,player.name);
+ leave();
+ assert.equal(listeners.size,0);
  const scan=registry.find(a=>a.id==='scan');
  assert.throws(()=>mount(area,{...scan},null,open,notice));
  const stop=mount(area,scan,null,open,notice);

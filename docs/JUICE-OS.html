@@ -161,16 +161,17 @@ button:disabled{opacity:.47;cursor:default}
 .suite-load{margin:auto;padding:1rem;font:700 1rem var(--sans);color:#ddd;text-align:center}
 .launch>span:last-child{text-wrap:balance;padding-inline:3px}
 @media(max-width:650px){#dock{row-gap:clamp(14px,2.3vh,22px)}}
-/* Fit the default 12 controls on tablet and phone. Extra local tools scroll in the same dock. */
+/* Fit the default controls on tablet and phone. Extra local tools scroll in the same dock. */
 @media (min-width:651px) and (max-aspect-ratio:1/1){
- #dock{grid-template-columns:repeat(min(4,var(--cols,4)),minmax(0,1fr));max-height:55%;row-gap:clamp(16px,2.3vh,30px)}
+ #dock{grid-template-columns:repeat(min(4,var(--cols,4)),minmax(0,1fr));max-height:65%;row-gap:clamp(12px,1.65vh,24px)}
  .mid{padding-top:7vh}
 }
 @media (max-width:650px) and (max-aspect-ratio:1/1){
- #dock{max-height:67%;padding-block:clamp(9px,1.6vh,16px);row-gap:clamp(8px,1.6vh,15px)}
- .tile{--size:clamp(45px,min(16.5vw,8.6vh),76px)}
- .launch{font-size:clamp(.76rem,3.4vw,.91rem);gap:clamp(5px,.91vh,9px)}
- .mid{padding-top:4.8vh}
+ #dock{grid-template-columns:repeat(min(4,var(--cols,4)),minmax(0,1fr));max-height:67%;padding-block:clamp(6px,1.2vh,14px);row-gap:clamp(5px,1.1vh,14px)}
+ .tile{--size:clamp(44px,min(16.5vw,7.7vh),76px)}
+ .launch{font-size:clamp(.76rem,3.4vw,.91rem);gap:clamp(4px,.7vh,8px)}
+ .launch>span:last-child{padding-inline:1px}
+ .mid{padding-top:4vh}
  #digits{font-size:min(22vw,13.5vh)}
  #top .tools{position:relative}
  #offlabel{display:block;position:absolute;top:calc(100% + 4px);right:0;white-space:nowrap;color:#faf9ff;font:400 .7rem var(--mono)}
@@ -597,6 +598,7 @@ button:disabled{opacity:.47;cursor:default}
  window.glyph=name=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ (paths[name]||paths.code)+'</svg>';
  const art={
  brush:'<path fill="#271536" d="M19 79q7-4 8-14c3-19 26-16 24-1Q49 85 19 79Z"/><path fill="#fff5de" d="m40 45 29-30q6-6 12-1t0 12L56 59Z"/><path d="m40 45 16 14 5-7-15-13Z"/><path fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" d="M14 39v-7m10 12V21m10 15V24"/>',
+ layers:'<g stroke="#21162e" stroke-width="4.5" stroke-linejoin="round"><path fill="#fa577a" d="m11 62 39-20 39 20-39 22Z"/><path fill="#75f2e1" d="m11 48 39-20 39 20-39 22Z"/><path fill="#21162e" d="m11 34 39-20 39 20-39 22Z"/></g><path d="M42 24v21l23-10Z" fill="#ffefbd"/>',
  beeps:'<circle cx="50" cy="50" r="37" fill="#10203c"/><circle cx="50" cy="50" r="29.5" fill="none" stroke="#438deb" stroke-width="2.8" stroke-dasharray="2 3.4"/><path d="M24 51h9l7-14 8 30 9-38 7 22h12" stroke="#8dfadf" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" fill="none"/>',
  extract:'<circle cx="50" cy="50" r="38" fill="#102731"/><path d="M24 46v8m9-18v28m9-39v50m9-41v32m9-26v12m11-20v33m-9-8 9 9 9-9" fill="none" stroke="#95f9cf" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>',
  cans:'<path d="M19 60V47a31 31 0 0 1 62 0v13" stroke="#291622" stroke-width="8" stroke-linecap="round" fill="none"/><rect x="14" y="46" width="26" height="36" rx="10" transform="rotate(-10 27 64)"/><rect x="60" y="46" width="26" height="36" rx="10" transform="rotate(10 73 64)"/><path d="m32 54 3 18m33-18-3 18" stroke="#ffd699" stroke-width="4" stroke-linecap="round"/>',
@@ -1125,7 +1127,7 @@ window.mountDesk = function mountDesk(root) {
 };
 })();
 </script>
-<script>window.JUICE_APPS=[{"id":"brush","name":"Juice Brush","icon":"brush","tint":1,"kind":"suite","detail":"Handwriting, audio, animation and full-song film export. Keep a backup of your sheets."},{"id":"beeps","name":"Between Beeps","icon":"beeps","tint":6,"kind":"suite","detail":"Play the original recording. Tap Juice Brush in the player to work with the track."},{"id":"scan","name":"Juice Scanner","icon":"scanner","tint":3,"kind":"suite","detail":"Read track lists and send links to Juice Cans. Online matches need a connection."},{"id":"cans","name":"Juice Cans","icon":"cans","tint":4,"kind":"suite","detail":"Review a batch, make a command or build an audio recipe. Commands run separately in a-Shell."},{"id":"extract","name":"Extract Juice","icon":"extract","tint":2,"kind":"suite","detail":"Copy AAC to M4A or convert to 24-bit WAV. Preview and save audio locally."},{"id":"road","name":"Hit the Road Juice","icon":"road","tint":5,"kind":"suite","detail":"Save places and plan a trip. Live directions need a connection."},{"id":"care","name":"Care Desk","icon":"care","tint":2,"kind":"suite","detail":"Encrypted local log. Move records using Care Desk’s own backup and passphrase."},{"id":"swap","name":"Juice Swapper","icon":"swap","tint":3,"kind":"swapper","detail":"Choose artwork for a JUICE OS tile or pin an existing Apple Shortcut."},{"id":"desk","name":"Message Desk","icon":"desk","tint":0,"kind":"desk","version":"2.0","detail":"Four people. Local review only. No sending."},{"id":"perch","name":"Perch Studio","kind":"local","icon":"perch","tint":1,"detail":"Choose your portable Perch Studio file once to use it offline."},{"id":"radio","name":"JUICE J FM","icon":"record","tint":2,"kind":"link","url":"https://jujubeans85.github.io/ios/juice-j-fm/"},{"id":"cards","name":"Card Press","icon":"card","tint":4,"kind":"link","url":"https://jujubeans85.github.io/ios/card-maker/"}];
+<script>window.JUICE_APPS=[{"id":"brush","name":"Juice Brush","icon":"brush","tint":1,"kind":"suite","detail":"Handwriting, audio, animation and full-song film export. Keep a backup of your sheets."},{"id":"play-art","name":"Play Art Layers","icon":"layers","tint":0,"kind":"suite","detail":"Choose a local Play Art 1.5 file or paste a shared link. Links need a connection."},{"id":"beeps","name":"Between Beeps","icon":"beeps","tint":6,"kind":"suite","detail":"Play the original recording. Tap Juice Brush in the player to work with the track."},{"id":"scan","name":"Juice Scanner","icon":"scanner","tint":3,"kind":"suite","detail":"Read track lists and send links to Juice Cans. Online matches need a connection."},{"id":"cans","name":"Juice Cans","icon":"cans","tint":4,"kind":"suite","detail":"Review a batch, make a command or build an audio recipe. Commands run separately in a-Shell."},{"id":"extract","name":"Extract Juice","icon":"extract","tint":2,"kind":"suite","detail":"Copy AAC to M4A or convert to 24-bit WAV. Preview and save audio locally."},{"id":"road","name":"Hit the Road Juice","icon":"road","tint":5,"kind":"suite","detail":"Save places and plan a trip. Live directions need a connection."},{"id":"care","name":"Care Desk","icon":"care","tint":2,"kind":"suite","detail":"Encrypted local log. Move records using Care Desk’s own backup and passphrase."},{"id":"swap","name":"Juice Swapper","icon":"swap","tint":3,"kind":"swapper","detail":"Choose artwork for a JUICE OS tile or pin an existing Apple Shortcut."},{"id":"desk","name":"Message Desk","icon":"desk","tint":0,"kind":"desk","version":"2.0","detail":"Four people. Local review only. No sending."},{"id":"perch","name":"Perch Studio","kind":"local","icon":"perch","tint":1,"detail":"Choose your portable Perch Studio file once to use it offline."},{"id":"radio","name":"JUICE J FM","icon":"record","tint":2,"kind":"link","url":"https://jujubeans85.github.io/ios/juice-j-fm/"},{"id":"cards","name":"Card Press","icon":"card","tint":4,"kind":"link","url":"https://jujubeans85.github.io/ios/card-maker/"}];
 </script>
 <script>/* Acorn 8.19.0 from nodejs/node v24.24.0 · deps/acorn/acorn/dist/acorn.js
 MIT License
@@ -9150,7 +9152,7 @@ function render(){
  }
  const add=$el('button','launch'),plus=$el('span','tile add');plus.innerHTML=glyph('plus');
  add.append(plus,$el('span','','Add app'));add.onclick=addApp;dock.append(add);
- dock.style.setProperty('--cols',String(Math.min(6,apps.length+1)));
+ dock.style.setProperty('--cols',String(Math.min(7,apps.length+1)));
  $('clock').className=config.style;tick();
  const paper=$('canvas'),photo=config.photos.find(p=>p.id===config.paper);
  $('home').classList.toggle('withphoto',!!photo);paper.classList.toggle('photo',!!photo);
@@ -9868,9 +9870,9 @@ function install(){
  if(!stand)parts.push(heading('Install on iPad'),help('Open in Safari. Tap Share, then Add to Home Screen. Turn on Open as Web App and tap Add. Open that icon once while online and wait for Offline ready.'));
  parts.push(action('Check for updates',async()=>{notify('Checking the latest release…');const msg=await window.checkUpdate();install();notify(msg)},'strong','update'),action('Check & repair offline files',async()=>{await window.repairOffline();install()},'','download'))
  }
- parts.push(heading('On this device'),help('JUICE OS includes seven apps and Message Desk. Perch Studio uses your private file. A globe on an icon means a separate website. For local storage protection, ask the browser to keep this app’s files. Keep a backup too.'));
+ parts.push(heading('On this device'),help('Play Art Layers opens local 1.5 files offline. Shared links need a connection. Perch Studio uses your private file. A globe on an icon means a separate website. For local storage protection, ask the browser to keep this app’s files. Keep a backup too.'));
  if(navigator.storage?.persist)parts.push(action('Request persistent storage',async()=>notify(await navigator.storage.persist()?'Storage protection granted.':'Storage protection unavailable. Keep a backup.')));
- if(!portable)parts.push(heading('Folio edition'),help('The smaller file includes Message Desk, Juice Swapper, Pin and GUARD. Its six other app tiles open this web edition in Safari.'),action('Download Folio ZIP',()=>{const a=$el('a');a.href='./JUICE-OS-Folio.zip';a.download='JUICE-OS-Folio.zip';a.click()},'','download'));
+ if(!portable)parts.push(heading('Folio edition'),help('The smaller file includes Message Desk, Juice Swapper, Pin and GUARD. Its suite tiles open this web edition in Safari.'),action('Download Folio ZIP',()=>{const a=$el('a');a.href='./JUICE-OS-Folio.zip';a.download='JUICE-OS-Folio.zip';a.click()},'','download'));
  show('Offline & updates',null,...parts)
 }
 document.querySelectorAll('[data-icon]').forEach(n=>n.innerHTML=glyph(n.dataset.icon));
@@ -9894,7 +9896,7 @@ if(!portable && window.location?.search){
 }
 })();
 </script>
-<script>window.JUICE_REV="f50de8e02e2f38fc";
+<script>window.JUICE_REV="c14a85269367112a";
 // Based on JUICE Scanner's channel check. A valid cache must match this screen's release.
 (() => {
  const label=document.getElementById('offlabel'),btn=document.getElementById('offline');
