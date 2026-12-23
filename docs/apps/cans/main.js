@@ -33,8 +33,9 @@ function usePlayer() {
 
 function batchOptions() {
   return [sourceInput.value, selectedFormat, document.getElementById('playlist-mode').checked,
-    document.getElementById('auto-find').checked, credits, usePlayer() ? 'external' : 'local'];
+    document.getElementById('auto-find').checked, credits, usePlayer() ? 'external' : 'local', CansCSV.ordered()];
 }
+function isVideo() { return selectedFormat === 'VIDEO' || selectedFormat === 'VIDAUD'; }
 
 function showDestination() {
   const player = usePlayer();
@@ -58,20 +59,26 @@ function showDestination() {
 
 function buildCommand() {
   const batch = CansCommands.inspect(sourceInput.value);
+  const pending = CansCSV.pending();
   const ready = batch.count > 0 && batch.errors.length === 0;
-  batchStatus.textContent = `${batch.count} / ${CansCommands.MAX_URLS} links · ${batch.urls.length} unique` +
+  batchStatus.textContent = pending ? `${batch.urls.length} direct links · ${pending} to search · batch ready` :
+    !batch.count && sourceInput.readOnly ? 'No direct links yet. Check your tracks and Auto-find settings.' :
+    `${batch.count} / ${CansCommands.MAX_URLS} links · ${batch.urls.length} unique` +
     (batch.duplicates ? ` · ${batch.duplicates} duplicate${batch.duplicates === 1 ? '' : 's'}` : '') +
     (batch.errors.length ? ' · fix the entries below' : ready ? ' · ready' : ' · paste your batch');
   batchErrors.textContent = batch.errors.join('\n');
   batchErrors.hidden = !batch.errors.length;
   sourceInput.setAttribute('aria-invalid', String(batch.errors.length > 0));
-  [copyCommand, cleanLinkButton, saveScriptButton, saveLinksButton].forEach(button => { button.disabled = !ready; });
+  cleanLinkButton.disabled = !ready || sourceInput.readOnly;
+  saveLinksButton.disabled = !ready;
+  copyCommand.disabled = saveScriptButton.disabled = !(ready || pending);
   try {
     const command = CansCommands.build(...batchOptions());
     generatedCommand.textContent = command;
     return command;
   } catch (error) {
     generatedCommand.textContent = error.message;
+    if (pending || ready) batchStatus.textContent = error.message;
     copyCommand.disabled = true;
     saveScriptButton.disabled = true;
     return '';
@@ -107,6 +114,7 @@ function handleAction(action) {
 }
 
 function bootChlomimCommandHelper() {
+  CansCSV.init(buildCommand, isVideo);
   document.querySelectorAll('.sign[data-action]').forEach(card => {
     card.addEventListener('click', () => {
       handleAction(card.dataset.action);
@@ -122,6 +130,7 @@ function bootChlomimCommandHelper() {
 
   document.querySelectorAll('.format-btn').forEach(button => {
     button.addEventListener('click', () => {
+      const video = isVideo();
       selectedFormat = button.dataset.format || 'MP3';
 
       document.querySelectorAll('.format-btn').forEach(btn => {
@@ -132,7 +141,8 @@ function bootChlomimCommandHelper() {
       button.classList.add('active');
       button.setAttribute('aria-pressed', 'true');
       showDestination();
-      buildCommand();
+      if (video !== isVideo()) CansCSV.settingsChanged();
+      else buildCommand();
       showToast(`${button.textContent.trim()} selected`);
     });
   });
@@ -208,20 +218,23 @@ function bootChlomimCommandHelper() {
 
 
 
-  document.getElementById('auto-find').addEventListener('change', buildCommand);
-  document.getElementById('playlist-mode').addEventListener('change', buildCommand);
+  document.getElementById('auto-find').addEventListener('change', CansCSV.settingsChanged);
+  document.getElementById('playlist-mode').addEventListener('change', CansCSV.settingsChanged);
   document.getElementById('csv-input').addEventListener('change', async event => {
     const file = event.target.files[0];
     if (!file) return;
+    const problem = document.getElementById('import-error');
+    problem.hidden = true;
+    event.target.disabled = true;
     try {
       if (file.size > 2000000) throw new Error('Use a file smaller than 2 MB.');
       const raw = await file.text();
-      const found = /[.]txt$/i.test(file.name) ? CansCommands.urls(raw) : CansCommands.csv(raw);
-      const combined = [sourceInput.value.trim(), ...found].filter(Boolean).join('\n');
-      sourceInput.value = CansCommands.urls(combined).join('\n');
-      buildCommand(); showToast('Links added');
-    } catch (error) { showToast(error.message); }
-    finally { event.target.value = ''; }
+      CansCSV.append(raw, /[.]txt$/i.test(file.name));
+      showToast(sourceInput.readOnly ? 'Tracklist imported' : 'Links added');
+    } catch (error) {
+      problem.textContent = error.message;
+      problem.hidden = false;
+    } finally { event.target.value = ''; event.target.disabled = false; }
   });
   showDestination();
   buildCommand();

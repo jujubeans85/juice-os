@@ -7,7 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 
 <title>Juice Cans</title>
-<link rel="stylesheet" href="styles.css?v=20261223-player">
+<link rel="stylesheet" href="styles.css?v=20261223-csv">
+<meta name="referrer" content="no-referrer">
 
 
 <!-- JUICE app identity: keep icon, page accent and share image aligned. -->
@@ -32,7 +33,7 @@
   <section class="sign sign-mid launcher-card" aria-label="Drop link here">
     <span class="kicker">STEP 1 + 2 + 3</span>
     <h2>DROP YOUR BATCH</h2>
-    <p id="batch-intro">30 links? Easy. Up to 200 at once.</p>
+    <p id="batch-intro">Up to 200 tracks. No links needed.</p>
     <section id="scan-receipt" hidden aria-label="Juice Scanner results">
       <strong id="scan-count" role="status"></strong>
       <details id="scan-gaps" hidden>
@@ -45,20 +46,54 @@
       </details>
     </section>
 
-    <label for="source-url" class="helper-note input-label">Paste full URLs, one per line</label>
+    <div class="import-area">
+      <label for="csv-input" class="file-label">Import CSV or retry TXT</label>
+      <input id="csv-input" type="file" accept=".csv,text/csv,.tsv,text/tab-separated-values,.txt,text/plain" aria-describedby="csv-help">
+      <label class="auto-label"><input id="auto-find" type="checkbox" checked> Auto-find missing tracks &amp; replacements</label>
+      <p id="csv-help">A CSV with artist and title is enough. Cans checks your catalogue, then searches YouTube and SoundCloud using those two fields. Switch off Auto-find for links only.</p>
+      <p id="import-error" role="alert" hidden></p>
+    </div>
+    <section id="csv-panel" aria-label="CSV track matching" hidden>
+      <div class="csv-top"><strong id="csv-count"></strong><button type="button" id="clear-csv">Clear import</button></div>
+      <progress id="csv-progress" aria-label="Recording lookup" hidden></progress>
+      <p id="csv-status" role="status"></p>
+      <label id="pair-option" hidden><input id="pair-csv" type="checkbox" checked> <span id="pair-label"></span></label>
+      <div class="csv-buttons">
+        <button id="retry-lookup" type="button">Pause search</button>
+        <button id="add-track" type="button">Add track</button>
+      </div>
+      <details id="csv-review">
+        <summary>Review tracks</summary>
+        <ol id="csv-rows"></ol>
+      </details>
+      <dialog id="csv-dialog" aria-labelledby="edit-heading">
+        <form id="edit-track">
+          <h3 id="edit-heading">Edit track</h3>
+          <label>Artist<input id="edit-artist" maxlength="350" autocomplete="off"></label>
+          <label>Title<input id="edit-title" maxlength="350" autocomplete="off"></label>
+          <label>Recording link (optional)<input id="edit-url" type="url" inputmode="url" autocapitalize="off" spellcheck="false" autocomplete="off"></label>
+          <p>Leave the link blank to search by artist and title.</p>
+          <p id="edit-error" role="alert"></p>
+          <div class="csv-buttons">
+            <button type="submit" id="apply-track">Save</button>
+            <button type="button" id="cancel-track">Cancel</button>
+            <button type="button" id="remove-track">Remove</button>
+          </div>
+        </form>
+      </dialog>
+    </section>
+    <label for="source-url" id="url-label" class="helper-note input-label">Or paste full URLs, one per line</label>
     <textarea aria-describedby="batch-status batch-errors" id="source-url" wrap="off" style="white-space:pre;overflow-x:auto" rows="8" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="https://…&#10;https://…&#10;Paste up to 200 links here"></textarea>
     <p id="batch-status" class="helper-note batch-status" role="status">0 / 200 links · ready for your batch</p>
     <pre id="batch-errors" class="batch-errors" hidden></pre>
 
-    <label class="helper-note">Import CSV or retry TXT <input id="csv-input" type="file" accept=".csv,text/csv,.txt,text/plain"></label>
-    <label class="helper-note"><input id="auto-find" type="checkbox" checked> Auto-find replacement uploads</label>
-    <p class="helper-note">After both formats fail, a-Shell searches YouTube and SoundCloud by artist and title. It tries one close match per service and logs replacements in CRATE. Single public tracks only. Video uses YouTube only. Playlist mode disables search.</p>
     <label class="helper-note"><input id="playlist-mode" type="checkbox"> Include whole playlists</label>
+    <p class="helper-note">Playlist mode turns search off. Video searches YouTube only. Single-track batches also try replacement uploads if a link fails.</p>
     <div class="mini-controls" role="group" aria-label="batch link controls">
       <button id="clean-link" class="copy-btn" type="button" disabled>BATCH CLEAN</button>
       <button id="save-links" class="copy-btn" type="button" disabled>SAVE CLEAN LINKS (.txt)</button>
     </div>
-    <p class="helper-note">Cleans tracking tags and removes duplicate links. Keeps video IDs, playlists and timestamps.</p>
+    <p class="helper-note">Clean links TXT contains direct links only. Copy or save the batch below to include missing tracks.</p>
     <div class="mini-controls" role="group" aria-label="download format">
       <button class="format-btn active" data-format="MP3" aria-pressed="true" type="button">MP3</button>
       <button class="format-btn" data-format="WAV" aria-pressed="false" type="button">WAV</button>
@@ -95,7 +130,7 @@
     </div>
 
     <p class="helper-note" id="local-copy-help">Tap <b>COPY BATCH DOWNLOAD</b>, open a-Shell, paste and press Return. One command downloads the whole batch in your chosen format. Cans checks streams first and tries another format on failure.</p>
-    <p class="helper-note"><b>Optional retry for unresolved links</b> · Start with an empty batch. Import the Cans-retry TXT from the format folder in CRATE and choose the same format and destination. For a failed playlist, enable whole playlists again. Already saved files are protected.</p>
+    <p class="helper-note"><b>Retry</b> · Check the format folder in CRATE for a Cans-retry CSV of unmatched tracks or TXT of failed links. Import either into a fresh batch. For a failed playlist, enable whole playlists again. Already saved files are protected.</p>
     <p class="helper-note" id="script-help">Or save the script in a-Shell’s Documents folder. <span id="player-script" hidden>Use <code>pickFolder</code> to open the player’s music folder first. </span>Run <code id="script-run">sh cans-batch-mp3.sh</code>.</p>
     <p class="helper-note">This page prepares the batch; media downloads run in a-Shell with yt-dlp and ffmpeg installed.</p>
   </section>
@@ -133,9 +168,13 @@ If shell gets weird, cancel and return to prompt before pasting again</code>
 <footer>FOR CHLOBO N MIMI · PERSONAL LAB · JUICE PLUR</footer>
 <div role="status" class="toast" id="toast">ready</div>
 
-<script src="command-builder.js?v=20261223-player"></script>
+<script src="command-builder.js?v=20261223-csv"></script>
 <script src="find-recordings.js?v=20261220-auto"></script>
-<script src="main.js?v=20261223-player"></script>
+<script src="../scan/catalogue.js"></script>
+<script src="../scan/recordings.js"></script>
+<script src="lookup.js?v=20261223-csv"></script>
+<script src="csv-batch.js?v=20261223-csv"></script>
+<script src="main.js?v=20261223-csv"></script>
 </body>
 </html>
 

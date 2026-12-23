@@ -77,6 +77,49 @@ async function browserTest(){
   await waitFor('Temporary Care Desk sample',()=>current()?.querySelector('.hero'));
   await home();
   await open('cans',()=>inner('batch-status')?.textContent.includes('200'));
+  // No Scanner round trip, network or real track data. Exercise file selection,
+  // action buttons and both search providers in the installed offline iframe.
+  const cans=current().defaultView;
+  async function importTracks(csv){
+    const select=new cans.DataTransfer(),file=inner('csv-input');
+    select.items.add(new cans.File([csv],'Tracks.csv',{type:'text/csv'}));
+    file.files=select.files;
+    file.dispatchEvent(new cans.Event('change'));
+    await waitFor('CSV parsed',()=>!file.disabled && !inner('csv-panel').hidden);
+  }
+  const requests=[];
+  cans.fetch=async address=>{
+    const url=new URL(address);
+    requests.push(url.href);
+    if(url.hostname==='ytm.vrma.dev')return cans.Response.json({results:url.searchParams.get('q')==='Example First'
+      ? [{artist:'Example',title:'First',type:'song',videoId:'12345678901'}] : []});
+    if(url.hostname==='soundcloud.com' && url.searchParams.get('url')==='https://soundcloud.com/example/second')
+      return cans.Response.json({type:'rich',provider_name:'SoundCloud',author_name:'Example',title:'Second by Example',
+        html:'<iframe src="https://w.soundcloud.com/player/?url=https%3A%2F%2Fapi.soundcloud.com%2Ftracks%2F123&x"></iframe>'});
+    throw Error('Unavailable');
+  };
+  await importTracks('artist,title,youtube_url,soundcloud_url,youtube_search_url\nExample,First,,,https://www.youtube.com/results?search_query=ignore\nExample,Second,,,');
+  await waitFor('Zero-link CSV finds both platforms',()=>inner('csv-count').textContent==='2 of 2 linked');
+  if(requests.length!==3||inner('source-url').value!=='https://www.youtube.com/watch?v=12345678901\nhttps://soundcloud.com/example/second'||
+    inner('copy-command').disabled||inner('save-script').disabled)throw Error('CSV auto search or order failed');
+  inner('clear-csv').click();
+  await importTracks('artist,title\nExample,Offline');
+  if(inner('copy-command').disabled||!inner('generated-command').textContent.includes('scsearch5:')||
+    !inner('save-links').disabled)throw Error('No-link batch did not offer automatic device search');
+  inner('auto-find').click();
+  if(!inner('copy-command').disabled)throw Error('Auto-find off ignored');
+  inner('clear-csv').click();
+  inner('auto-find').click();
+  await importTracks('artist,title,youtube_url\nExample,First,\nExample,Known,https://youtu.be/12345678902\n,Unknown,');
+  await waitFor('Mixed CSV preserves the existing link',()=>inner('source-url').value.endsWith('https://youtu.be/12345678902')&&inner('csv-count').textContent==='2 of 3 linked');
+  inner('csv-review').open=true;
+  inner('csv-rows').lastElementChild.querySelector('button').click();
+  inner('edit-artist').value='Example';
+  inner('edit-url').value='https://youtu.be/12345678903';
+  inner('edit-track').requestSubmit();
+  await waitFor('Edit unresolved track in Cans',()=>inner('csv-count').textContent==='3 of 3 linked');
+  inner('clear-csv').click();
+  if(inner('source-url').readOnly||inner('source-url').value)throw Error('CSV reset failed');
   current().querySelector('a[href="prompt.html"]').click();
   await waitFor('Audio recipe editor',()=>inner('presets')?.childElementCount>0);
   await home();
