@@ -4,6 +4,9 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '17 9 * * 1'
+      timezone: 'Australia/Sydney'
 
 permissions:
   contents: read
@@ -24,7 +27,9 @@ jobs:
         with:
           node-version: 24
       - name: Check offline behaviour, storage, import and restore
-        run: node --test tests/*.mjs
+        run: |
+          node --test tests/*.mjs
+          node tests/cans-retry.cjs
       - name: Check the Folio ZIP and rebuild the web app
         run: |
           unzip -t docs/JUICE-OS-Folio.zip

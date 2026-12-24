@@ -136,7 +136,12 @@ def check_player():
     const jobs = batchJobs(links, orderedRows, credits, auto && !playlist);
     const payload = btoa(Array.from(new TextEncoder().encode(JSON.stringify(jobs)), b => String.fromCharCode(b)).join(''));
     if (payload.length > 100000) throw new Error('Split these track details into smaller batches.');
-    const runner = String.raw`${player ? playerSetup : ''}import sys, uuid, tempfile, yt_dlp
+    const health = root.CansHealth || (typeof require === 'function' ? require('./health.js') : null);
+    const runner = String.raw`${player ? playerSetup : ''}${health?.preflight || ''}import sys, uuid, tempfile
+try:
+    import yt_dlp
+except ImportError as err:
+    sys.exit("Cans: yt-dlp could not start. Open a-Shell health in Cans. " + str(err))
 from pathlib import Path
 crate = Path.home() / "Documents" / "CRATE" / "${folder}"
 crate.mkdir(parents=True, exist_ok=True)

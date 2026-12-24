@@ -6,29 +6,37 @@ const dist=f=>readFileSync(new URL('../docs/'+f,import.meta.url));
 const worker=dist('sw.js').toString();
 const origin='https://test.invalid/juice-os/';
 function stub(corrupt=false){
- const handlers={},sets=new Map([['other-app',new Map()]]), net={online:true};
+ const handlers={},sets=new Map([['other-app',new Map()]]), net={online:true,requests:[],corrupt};
  const caches={
   keys:async()=>[...sets.keys()],has:async n=>sets.has(n),delete:async n=>sets.delete(n),
   open:async n=>{
    if(!sets.has(n))sets.set(n,new Map());const m=sets.get(n);
-   return {match:async k=>m.get(k)?.clone(),put:async(k,v)=>m.set(k,v.clone()),keys:async()=>[...m.keys()].map(url=>({url}))};
+   return {
+    match:async k=>m.get(k)?.clone(),
+    put:async(k,v)=>{
+     if(net.quota===k)throw new DOMException('full','QuotaExceededError');
+     m.set(k,v.clone())
+    }
+   };
   }
  };
  const self={registration:{scope:origin},addEventListener:(key,fn)=>handlers[key]=fn,clients:{claim:async()=>{},matchAll:async()=>[]}};
  const fetch=async url=>{
-  if(!net.online)throw Error('network disabled');
   assert.ok(url.startsWith(origin));
   const file=url.slice(origin.length);
-  return new Response(corrupt&&file==='desk.js'?'old':dist(file))
+  net.requests.push(file);
+  if(!net.online||net.failed===file)throw Error('network disabled');
+  return new Response(net.corrupt&&file==='desk.js'?'old':dist(file))
  };
  vm.runInNewContext(worker,{self,crypto,URL,Headers,caches,fetch,Response});
  function call(k,opt={}){
   let p;handlers[k]({...opt,waitUntil:v=>p=v,respondWith:v=>p=v});return p
  }
- async function verify(type='CJ_OFFLINE_CHECK'){
-  let result;await call('message',{data:{type},ports:[{postMessage:r=>result=r}]});return result.complete
+ async function report(type='CJ_OFFLINE_CHECK'){
+  let result;await call('message',{data:{type},ports:[{postMessage:r=>result=r}]});return result
  }
- return {net,call,sets,verify};
+ const verify=async type=>(await report(type)).complete;
+ return {net,call,sets,verify,report};
 }
 test('offline cold start returns the exact home document, fonts and local tools without network',async()=>{
  const {net,call,sets,verify}=stub();await call('install');await call('activate');net.online=false;
@@ -47,6 +55,62 @@ test('incomplete or corrupted cache fails closed and can be repaired online',asy
 });
 test('mixed release is rejected, other app caches are untouched',async()=>{
  const {call,sets}=stub(true);await assert.rejects(call('install'),/desk.js/);assert.deepEqual([...sets.keys()],['other-app'])
+});
+test('missing cache is reported without creating it, and repairing can rebuild it',async()=>{
+ const {sets,report,net}=stub();
+ const before=await report();
+ assert.equal(before.type,'CJ_OFFLINE_CHECK');assert.equal(before.complete,false);
+ assert.equal(before.checked,0);assert.ok(before.total>60);
+ assert.equal(before.problems.length,before.total);
+ assert.ok(before.problems.includes('apps/cans/index.html'));
+ assert.deepEqual([...sets.keys()],['other-app']);assert.equal(net.requests.length,0);
+ const after=await report('CJ_OFFLINE_REPAIR');
+ assert.equal(after.complete,true);assert.equal(after.repaired,before.total);
+ assert.equal(after.checked,after.total);assert.equal(after.problems.length,0);
+ assert.equal(after.revision,before.revision);
+});
+test('checks report every damaged path and concurrent repair requests share one pass', async()=>{
+ const {call,sets,net,report}=stub();await call('install');net.requests.length=0;
+ const cache=[...sets.values()][1];
+ const knownGood=cache.get(origin+'registry.js');
+ const bad=['apps/cans/index.html','desk.js','home.css','home.js'];
+ for(const f of bad)cache.delete(origin+f);
+ cache.set(origin+'desk.js',new Response('broken'));
+ const previous=await report();
+ assert.deepEqual([...previous.problems],bad);assert.equal(previous.checked,previous.total-bad.length);
+ assert.equal(previous.repaired,0);assert.equal(net.requests.length,0);
+ net.failed=bad[0];net.corrupt=true;net.quota=origin+'home.css';
+ const [a,b]=await Promise.all([report('CJ_OFFLINE_REPAIR'),report('CJ_OFFLINE_REPAIR')]);
+ assert.deepEqual(net.requests,bad);
+ for(const r of [a,b]){
+  assert.equal(r.complete,false);assert.equal(r.repaired,1);
+  assert.equal(r.checked,r.total-3);assert.deepEqual([...r.problems],bad.slice(0,3));
+  assert.equal(r.storageError,'QuotaExceededError');
+ }
+ assert.equal(await cache.get(origin+'desk.js').clone().text(),'broken');
+ assert.equal(cache.get(origin+'registry.js'),knownGood);
+ net.corrupt=false;net.quota=null;net.failed=null;net.requests.length=0;
+ const final=await report('CJ_OFFLINE_REPAIR');
+ assert.equal(final.complete,true);assert.equal(final.repaired,3);
+ assert.equal(final.storageError,'');assert.deepEqual(net.requests,bad.slice(0,3));
+});
+test('a damaged script cannot run offline and a good response can restore it online',async()=>{
+ const {call,sets,net}=stub();await call('install');
+ const request={method:'GET',url:origin+'home.js'};
+ const cache=[...sets.values()][1];cache.set(request.url,new Response('broken'));
+ net.online=false;await assert.rejects(call('fetch',{request}),/network disabled/);
+ net.online=true;assert.equal(await (await call('fetch',{request})).text(),dist('home.js').toString());
+ assert.equal(await cache.get(request.url).text(),dist('home.js').toString());
+});
+test('waiting install leaves active cache and neighbouring JUICE OS scope intact',async()=>{
+ const {call,sets}=stub();
+ const prefix='juice-os-shell:'+encodeURIComponent(origin)+':';
+ const active=prefix+'old',neighbour='juice-os-shell:'+encodeURIComponent(origin+'other/')+':old';
+ sets.set(active,new Map());sets.set(neighbour,new Map());
+ await call('install');
+ assert.ok(sets.has(active));assert.ok(sets.has(neighbour));assert.equal(sets.size,4);
+ await call('activate');
+ assert.equal(sets.has(active),false);assert.ok(sets.has(neighbour));assert.ok(sets.has('other-app'));
 });
 test('Folio edition bundles all dependencies with parseable scripts',()=>{
  const txt=dist('JUICE-OS.html').toString();

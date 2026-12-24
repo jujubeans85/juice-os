@@ -40,6 +40,22 @@ async function browserTest(){
  try{
   app.src='/juice-os/';
   await waitFor('Offline ready',()=>el('offlabel')?.textContent==='Offline ready',35);
+  el('offline').click();
+  await waitFor('Health dashboard',()=>el('title')?.textContent==='Health & updates' && el('health-check')&&!el('health-check').disabled);
+  const health=shell().defaultView.JuiceHealth;
+  if(!health.state.report?.complete||health.state.report.checked!==health.state.report.total||
+     !el('panel').textContent.includes('Juice Cans')||!el('panel').textContent.includes('Play Art Layers'))throw Error('Incomplete health report');
+  const period=shell().querySelector('.jh-period');
+  period.value='6';period.dispatchEvent(new Event('change'));
+  if(health.state.hours!==6)throw Error('Check interval was not applied');
+  const openCans=[...el('panel').querySelectorAll('button')].find(x=>x.textContent.includes('a-Shell health'));
+  openCans.click();
+  await waitFor('Open Cans health',()=>inner('health')?.open&&inner('health-due')?.textContent.includes('due'));
+  const tools=current().defaultView.CansHealth;
+  if(!tools.command('update').includes('UPDATE')||tools.command('check').includes('urlopen'))throw Error('Unexpected Cans maintenance commands');
+  inner('health-done').click();
+  if(!inner('health-due').textContent.includes('Next reminder'))throw Error('Cans reminder was not reset');
+  await home();
   await shell().fonts.ready;
   const issues=[];
   for(const [w,h] of [[1366,1024],[1024,1366],[1180,820],[820,1180],[768,1024],[390,844],[375,667],[320,568],[844,390],[667,375]]){
@@ -66,6 +82,7 @@ async function browserTest(){
   const old=shell();
   app.src='/juice-os/?launch=offline';
   await waitFor('Cold start from cache',()=>shell()!==old&&el('offlabel')?.textContent==='Offline ready');
+  if(shell().defaultView.JuiceHealth.state.hours!==6)throw Error('Check interval missing on relaunch');
   await open('play-art',()=>current().querySelector('input') && current().URL.endsWith('/apps/play-art/index.html'));
   await home();
   await open('extract',()=>inner('mode')&&inner('pick'));

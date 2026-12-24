@@ -183,6 +183,31 @@ button:disabled{opacity:.47;cursor:default}
  .mid{padding-top:1.3vh}
  #date{font-size:1rem}
 }
+
+/* Health & updates */
+.jhealth{--signal:var(--lime);background:linear-gradient(150deg,#242731,#12121c);border:1px solid #ffffff24;border-radius:21px;padding:18px;display:grid;gap:10px}
+.jhealth[data-tone=working],.jhealth[data-tone=update]{--signal:#7be5ff}
+.jhealth[data-tone=attention]{--signal:#ffbc75}
+.jh-kicker,.jh-stats{font:400 .81rem/1.5 var(--mono);letter-spacing:.035em;color:var(--signal)}
+.jh-title{font-size:clamp(1.48rem,5vw,1.95rem);letter-spacing:-.04em;line-height:1.1}
+.jh-title:before{content:"";display:inline-block;width:.45em;height:.45em;border-radius:50%;background:var(--signal);box-shadow:0 0 14px color-mix(in srgb,var(--signal) 40%,transparent);vertical-align:.12em;margin-right:.4em}
+#panel .jhealth p,#panel .jh-list p,#panel .jh-local p{font-size:.93rem;line-height:1.4}
+.jh-timing{border-top:1px solid var(--edge);padding-top:6px}
+.jh-line{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:.92rem;padding:8px 0}
+.jh-line span{color:#d2d0dd;min-width:0;overflow-wrap:anywhere}
+.jh-line strong{font-weight:700;text-align:right;flex-shrink:0;max-width:55%}
+.jh-timing .jh-line{font-size:.87rem;padding:4px 0}
+.jh-line .pass{color:var(--lime)}.jh-line .warn{color:#ffbc75}
+#panel .jh-controls>*{min-width:0;flex:1 1 145px;margin:0}
+#panel select.jh-period{font:700 1rem var(--sans);background:#22222d}
+.jh-list{border:1px solid var(--edge);border-radius:15px;padding:0 15px}
+.jh-list summary{cursor:pointer;padding:14px 0;font-weight:700}
+.jh-list[open]{padding-bottom:10px}
+.jh-list .jh-line{border-top:1px solid #ffffff12}
+.jh-list p,.jh-list a,.jh-list button{margin:5px 0 12px}
+.jh-list .ctl{width:100%;text-decoration:none}
+#offline.has-update i{background:#7be5ff;box-shadow:0 0 10px #7be5ff70}
+@media(max-width:390px){.jhealth{padding:13px}.jh-timing .jh-line{flex-wrap:wrap;gap:3px 10px}.jh-timing .jh-line strong{max-width:100%}}
 </style>
 <style>/* The desk lives inside the shell and brings its own colour and controls. */
 .md {
@@ -8974,6 +8999,7 @@ No — Stop This Shortcut. Never run the chosen shortcut during setup.`;
   status.setAttribute('role','status');
   status.textContent='Opening '+app.name+'…';
   if(app.id==='brush'&&transfer?.bytes)url.search='?from=beeps',url.hash='music';
+  if(app.id==='cans'&&transfer?.health===true)url.hash='health';
   let closed=false,leaving=false;
   function receive(e){
    if(closed||leaving||e.source!==frame.contentWindow||e.origin!==location.origin||!e.data)return;
@@ -9010,6 +9036,102 @@ No — Stop This Shortcut. Never run the chosen shortcut during setup.`;
   };
  }
  window.JuiceSuite={mount,validLinks};
+})();
+</script>
+<script>// Health & updates uses the launcher's native dialog and live worker report.
+(() => {
+ 'use strict';
+ const date=stamp=>stamp ? new Date(stamp).toLocaleString('en-AU',
+  {day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}) : 'Pending';
+ function open({$el,show,group,action,help,heading,library,notify,built,cans}){
+  const service=window.JuiceHealth;
+  if(!service)return notify('Health check unavailable. Reopen JUICE OS.');
+  const state=service.state;
+  const box=$el('section','jhealth'), label=$el('div','jh-kicker','JUICE OS   /   '+state.rev.slice(0,8));
+  const title=$el('strong','jh-title'),note=help(''),connection=help('');
+  const stats=$el('div','jh-stats'),timing=$el('div','jh-timing');
+  title.setAttribute('role','status');title.setAttribute('aria-live','polite');
+  box.append(label,title,note,stats,timing,connection);
+  const check=action('Check now',()=>service.run(true),'strong','update');
+  check.id='health-check';
+  const period=$el('select','jh-period');
+  for(const [value,text] of [[6,'Every 6 hours'],[24,'Daily'],[168,'Weekly']])period.add(new Option(text,String(value)));
+  period.setAttribute('aria-label','Automatic health checks');
+  period.onchange=()=>service.frequency(Number(period.value));
+  const actions=group(check,period);actions.classList.add('jh-controls');
+  const list=$el('details','jh-list'),summary=$el('summary'), rows=$el('div');
+  list.append(summary,rows);
+  const local=$el('div','jh-local');
+  const items=[box,actions,list];
+  const releaseApps=built.filter(a=>a.kind==='suite'||a.kind==='desk'||a.kind==='swapper');
+  function line(name,value,kind=''){
+   const row=$el('div','jh-line');row.append($el('span','',name),$el('strong',kind,value));return row;
+  }
+  function paint(s){
+   if(!box.isConnected){if(window.renderJuiceHealth===paint)window.renderJuiceHealth=null;return}
+   const r=s.report?.revision===s.rev?s.report:null;
+   const localCheck=s.imports, healthy=r?.complete;
+   title.textContent=s.working?'Checking files…':s.title;
+   note.textContent=s.note;
+   box.dataset.tone=s.waiting?'update':s.working?'working':s.error||localCheck?.unavailable||
+    localCheck?.issues.length||(!s.file&&!healthy)?'attention':'good';
+   const statsText=[];
+   if(!s.file&&r?.total)statsText.push(r.checked+' / '+r.total+' files verified');
+   if(r?.repaired)statsText.push(r.repaired+' repaired');
+   if(localCheck?.total)statsText.push(localCheck.verified+' / '+localCheck.total+' imports verified');
+   stats.textContent=statsText.join('   ·   ');stats.hidden=!statsText.length;
+   const clocks=[line('Last file check',date(s.checkedAt))];
+   if(!s.file)clocks.push(line('Last online update check',date(s.releaseAt)));
+   clocks.push(line('Next check',s.working?'In progress':s.offline&&!s.file?'On reconnect':
+     (s.retry||s.next)>Date.now()?date(s.retry||s.next):'When active'));
+   timing.replaceChildren(...clocks);
+   connection.textContent=[s.network||(s.offline&&!s.file?'Offline. The next release check needs a connection.':''),
+    s.temporary?'Settings last for this session only.':''].filter(Boolean).join(' ');
+   connection.hidden=!connection.textContent;
+   period.value=String(s.hours);check.disabled=s.working;
+   check.textContent=s.working?'Checking…':s.file?'Check local files':s.offline?'Check offline':'Check & repair';
+   const problems=r?.problems||[], known=healthy||Array.isArray(r?.problems);
+   const tools=s.file?releaseApps.filter(a=>a.kind!=='suite'):releaseApps;
+   const appRows=tools.map(app=>{
+    const bad=problems.some(path=>app.kind==='suite'?path.startsWith('apps/'+app.id+'/')||
+     (app.id==='cans'&&['apps/scan/catalogue.js','apps/scan/recordings.js'].includes(path)):
+     (app.kind==='desk'?/^desk\./:/^(?:studio\.|icon-store\.|penguins\.|pins\.)/).test(path));
+    const status=s.file?'In Folio':bad?'Needs repair':known?'Verified':'Pending';
+    return line(app.name,status,bad?'warn':known?'pass':'');
+   });
+   const shellIssue=problems.some(path=>!path.startsWith('apps/'));
+   if(!s.file)appRows.unshift(line('Launcher & shared files',shellIssue?'Needs repair':known?'Verified':'Pending',shellIssue?'warn':known?'pass':''));
+   rows.replaceChildren(...appRows);
+   if(problems.length)rows.append(help('Affected files · '+problems.slice(0,6).join(', ')+(problems.length>6?' and '+(problems.length-6)+' more':'')));
+   summary.textContent=s.file?'Included in Folio':'Built-in apps · '+tools.length+' tools';
+   local.replaceChildren();
+   if(localCheck?.unavailable)local.append(help('Could not verify the local catalogue. Check storage and try again.'));
+   else if(localCheck){
+    local.append(help(localCheck.total?localCheck.verified+' of '+localCheck.total+' local copies verified.':'No private imports to check.'));
+    for(const issue of localCheck.issues)local.append(line(issue.name,issue.why,'warn'));
+   }
+  }
+  items.push(action('Cans · a-Shell health',cans,'','shield'),
+   help('Cans checks its packages before each batch. Open Cans to run the weekly check or confirm an update in a-Shell.'),
+   heading('Local imports'),local,action('Manage apps & updates',library,'','grid'));
+  const guide=$el('details','jh-list');
+  guide.append($el('summary','','How updates work'),
+    help('Checks run while this window is active and catch up when you return. Private imports are checked against saved fingerprints on this device. Choose updates for them in My apps. Links and Apple Shortcuts stay external.'));
+  if(!state.file){
+   guide.append(help('Verified releases download when connected. To activate one, save your edits, then close every JUICE OS tab and window. Reopen from your usual icon. Repair only replaces damaged or missing release files.'));
+   if(!navigator.standalone&&!window.matchMedia?.('(display-mode: standalone)').matches)
+    guide.append(help('On iPad, open in Safari and tap Share → Add to Home Screen. Turn on Open as Web App, then open the icon online and wait for Offline ready.'));
+  }else guide.append(help('The suite tiles open the web edition. To update Folio, back up and replace the file in the same entry.'));
+  if(navigator.storage?.persist)guide.append(action('Request persistent storage',async()=>notify(await navigator.storage.persist()?'Storage protection granted.':'Storage protection unavailable. Keep a backup.')));
+  const folio=$el('a','ctl','Download Folio ZIP');
+  folio.href=state.file?'https://jujubeans85.github.io/juice-os/JUICE-OS-Folio.zip':'./JUICE-OS-Folio.zip';
+  folio.download='JUICE-OS-Folio.zip';folio.rel='noopener noreferrer';folio.target='_blank';
+  guide.append(folio);
+  items.push(guide);
+  show('Health & updates',null,...items);
+  window.renderJuiceHealth=paint;paint(state);
+ }
+ window.openJuiceHealth=open;
 })();
 </script>
 <script>(() => {
@@ -9075,8 +9197,9 @@ async function change(fn,extra){
  config=next;render()
  }finally{busy=false}
 }
-function close(){modal.close();panel.replaceChildren()}
+function close(){modal.close();panel.replaceChildren();window.renderJuiceHealth=null}
 function show(title,back,...parts){
+ window.renderJuiceHealth=null;
  $('toast').hidden=true;
  $('title').textContent=title;$('previous').hidden=!back;$('previous').onclick=back?protect(back):null;
  panel.replaceChildren(...parts);if(!modal.open)modal.showModal();
@@ -9200,7 +9323,7 @@ function perchPicker(){
 async function launchApp(a,transfer){
  if(a.kind==='swapper' && built.includes(a)){close();return openStudio()}
  if(a.kind==='suite' && portable && built.includes(a)){
-  const link=$el('a');link.href='https://jujubeans85.github.io/juice-os/?app='+a.id;
+  const link=$el('a');link.href='https://jujubeans85.github.io/juice-os/?app='+a.id+(transfer?.health?'#health':'');
   link.target='_blank';link.rel='noopener noreferrer';document.body.append(link);link.click();link.remove();return;
  }
  if(a.kind==='shortcut'){
@@ -9857,23 +9980,33 @@ async function restoreAll(f){
 }
 function settings(){
  show('Settings',null,action('My apps',library,'','grid'),action('Juice Swapper',()=>openStudio(),'','studio'),action('Wallpaper & type',personalise,'','photo'),
- action('Installation & updates',install,'','update'),heading('Private backup'),
+ action('Health & updates',install,'','update'),heading('Private backup'),
  help('Includes Message Desk, local imports and their saves, wallpapers, pins and icon history. Use Care Desk’s encrypted backup for your log. Other built-in apps and websites keep their own data. Backups are unencrypted. Keep them in a private folder. Other web apps on the same domain can access browser storage. For sensitive data use the private edition or Folio.'),
  group(action('Back up to Files',exportAll,'strong','download'),action('Restore',()=>pick('.json,application/json',restoreAll))),
  help('The Home Screen app and Safari can have separate data. Use the same icon each time. Removing the app or clearing website data can erase local saves.'),
  heading('JUICE OS 1.4 · '+(window.JUICE_REV||'Local').slice(0,8)));
 }
-function install(){
- const stand=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
- const parts=[heading($('offlabel').textContent),help(window.offlineNote||'Checking your saved files…')];
- if(!portable){
- if(!stand)parts.push(heading('Install on iPad'),help('Open in Safari. Tap Share, then Add to Home Screen. Turn on Open as Web App and tap Add. Open that icon once while online and wait for Offline ready.'));
- parts.push(action('Check for updates',async()=>{notify('Checking the latest release…');const msg=await window.checkUpdate();install();notify(msg)},'strong','update'),action('Check & repair offline files',async()=>{await window.repairOffline();install()},'','download'))
+// Read-only. The checker never runs a private app or reads its saved state.
+window.checkJuiceImports=async()=>{
+ await ready;
+ const stored=await read('cfg')||defaults();
+ const imports=stored.custom.concat(stored.perch?[stored.perch]:[]).filter(a=>a.kind!=='link'&&a.kind!=='shortcut');
+ const result={total:imports.length,issues:[],verified:0};
+ for(const app of imports){
+  const body=app.file?await read(app.file):null;
+  const hash=typeof body==='string'?await fingerprint(body):'';
+  const why=typeof body!=='string'?'Missing file':!hash||!app.hash?'No fingerprint':
+   hash!==app.hash?'File changed':executable(app)&&!guard.approved(app,hash)?'Review required':'';
+  if(why)result.issues.push({name:app.name,why});
+  else result.verified++;
  }
- parts.push(heading('On this device'),help('Play Art Layers opens local 1.5 files offline. Shared links need a connection. Perch Studio uses your private file. A globe on an icon means a separate website. For local storage protection, ask the browser to keep this app’s files. Keep a backup too.'));
- if(navigator.storage?.persist)parts.push(action('Request persistent storage',async()=>notify(await navigator.storage.persist()?'Storage protection granted.':'Storage protection unavailable. Keep a backup.')));
- if(!portable)parts.push(heading('Folio edition'),help('The smaller file includes Message Desk, Juice Swapper, Pin and GUARD. Its suite tiles open this web edition in Safari.'),action('Download Folio ZIP',()=>{const a=$el('a');a.href='./JUICE-OS-Folio.zip';a.download='JUICE-OS-Folio.zip';a.click()},'','download'));
- show('Offline & updates',null,...parts)
+ // Do not report a clean scan if another tab changed the catalogue mid-check.
+ if(((await read('cfg'))?.rev||0)!==stored.rev)throw Error('Catalogue changed');
+ return result;
+};
+function install(){
+ window.openJuiceHealth({$el,show,group,action,help,heading,library,notify,built,
+  cans:()=>launchApp(built.find(a=>a.id==='cans'),{health:true})});
 }
 document.querySelectorAll('[data-icon]').forEach(n=>n.innerHTML=glyph(n.dataset.icon));
 $('iconStudio').onclick=protect(()=>openStudio());
@@ -9892,61 +10025,206 @@ const ready=(async()=>{
 if(!portable && window.location?.search){
  const requested=new URLSearchParams(window.location.search).get('app');
  const target=built.find(app=>app.kind==='suite'&&app.id===requested);
- if(target)ready.then(protect(()=>{if(!active&&!modal.open)return launchApp(target)}));
+ if(target)ready.then(protect(()=>{if(!active&&!modal.open)return launchApp(target,target.id==='cans'&&location.hash==='#health'?{health:true}:undefined)}));
+ else if(new URLSearchParams(window.location.search).has('health'))ready.then(protect(()=>{if(!active&&!modal.open)install()}));
 }
 })();
 </script>
-<script>window.JUICE_REV="42251a4a7e660956";
-// Based on JUICE Scanner's channel check. A valid cache must match this screen's release.
+<script>window.JUICE_REV="e3fcc007d6f551ec";
+// One scheduler per window. Only timestamps and cadence survive a restart.
+// The worker coalesces overlapping cache scans from different windows.
 (() => {
- const label=document.getElementById('offlabel'),btn=document.getElementById('offline');
- let reg,verified=false,reason='';
- function status(text,note,good=false){
-  label.textContent=text;btn.setAttribute('aria-label',text+' · Offline status and installation');btn.title=note;btn.classList.toggle('good',good);
-  window.offlineNote=note;verified=good;
+ 'use strict';
+ const file = window.JUICE_FILE === true, rev = window.JUICE_REV;
+ const sw = file ? null : navigator.serviceWorker;
+ const hour = 3600000, intervals = [6,24,168];
+ const key = 'juice.os.health.1.' + (file ? 'file' : new URL('./',document.baseURI).pathname);
+ const label = document.getElementById('offlabel'), button = document.getElementById('offline');
+ const state = {file,rev,hours:24,checkedAt:0,releaseAt:0,report:null,imports:null,working:false,
+  network:'',error:'',waiting:false,installing:false,temporary:false};
+ let reg, pending, retryAt=0, followUp=false;
+ const now = () => Date.now();
+ const recent = time => Number.isSafeInteger(time) && time > 0 && time <= now() ? time : 0;
+ function restore(){
+  try{
+   const saved=JSON.parse(localStorage.getItem(key)||'{}');
+   if(intervals.includes(saved.hours))state.hours=saved.hours;
+   if(saved.rev===rev)state.releaseAt=recent(saved.releaseAt);
+  }catch{state.temporary=true}
  }
- const failed=()=>status('Check offline','Offline files have not been verified. Open online in Safari and try Check & repair. If unavailable, use the Folio edition below.'+reason);
- if(window.JUICE_FILE){status('Local file','The local file includes Message Desk, Juice Swapper and imports. Globe tiles open in Safari. To update, back up and replace the file in the same Folio entry.',true);return}
- const sw=navigator.serviceWorker;
- const updated=()=>status('Update ready','Finish your edits, then close and reopen JUICE OS to use the new release.',verified);
- async function inspect(repair=false){
-  const worker=sw?.controller;if(!worker){if(repair)failed();return}
-  const result=await new Promise(ok=>{
-   const pair=new MessageChannel(),timeout=setTimeout(()=>finish(null),repair?90000:25000);
-   function finish(data){clearTimeout(timeout);pair.port1.close();ok(data)}
+ function save(){
+  try{localStorage.setItem(key,JSON.stringify({rev,hours:state.hours,releaseAt:state.releaseAt}))}
+  catch{state.temporary=true}
+ }
+ function due(){
+  const local=recent(state.checkedAt);
+  const remote=file?local:recent(state.releaseAt);
+  const last=Math.min(local,remote);
+  return last ? last+state.hours*hour : 0;
+ }
+ function paint(){
+  const report=state.report;
+  state.waiting=!!reg?.waiting || !!(report && report.revision!==rev);
+  state.installing=!!reg?.installing;
+  state.offline=navigator.onLine===false;
+  state.next=due();
+  state.retry=retryAt;
+  const ready=report?.complete && report.revision===rev;
+  let text, note;
+  if(state.waiting){
+   text='Update ready';note='Save your work. Close all JUICE OS windows and reopen to switch releases.';
+  }else if(state.installing){
+   text='Updating…';note='Verifying the new release. Keep using the current copy.';
+  }else if(state.error){
+   text=ready?'Check update':'Check offline';note=state.error;
+  }else if(!file && !ready){
+   text=state.working?'Checking offline':'Check offline';
+   note=state.working?'Verifying the saved app files…':'Some offline files need attention. Reconnect to repair them.';
+  }else if(state.imports?.unavailable || state.imports?.issues.length){
+   text='Check imports';note='Review your saved copies under My apps. No files were changed.';
+  }else if(file){
+   text='Local file';note='Folio checks your imports locally. Back up before replacing this entry with a newer file.';
+  }else{
+   text='Offline ready';note='Your installed files passed verification. Live services still need a connection.';
+  }
+  state.title=text;state.note=window.offlineNote=note;
+  label.textContent=text;button.title=note;
+  button.setAttribute('aria-label',text+' · Health & updates');
+  button.classList.toggle('good',text==='Offline ready'||text==='Local file');
+  button.classList.toggle('has-update',state.waiting);
+  window.renderJuiceHealth?.(state);
+ }
+ function ask(worker,repair){
+  return new Promise(done=>{
+   const pair=new MessageChannel();
+   const finish=value=>{clearTimeout(timeout);pair.port1.close();done(value)};
+   const timeout=setTimeout(()=>finish(null),repair?90000:30000);
    pair.port1.onmessage=e=>finish(e.data);
-   try{worker.postMessage({type:repair?'CJ_OFFLINE_REPAIR':'CJ_OFFLINE_CHECK'},[pair.port2])}catch{finish(null)}
+   try{worker.postMessage({type:repair?'CJ_OFFLINE_REPAIR':'CJ_OFFLINE_CHECK'},[pair.port2])}
+   catch{finish(null)}
   });
-  if(worker!==sw.controller)return;
-  if(result?.type!=='CJ_OFFLINE_CHECK'||!result.complete)return failed();
-  if(result.revision!==window.JUICE_REV||reg?.waiting)return updated();
-  status('Offline ready','The saved release includes all seven apps, Message Desk, fonts and wallpaper. Live search and directions need a connection. Reopen in Airplane Mode to test this device.',true);
+ }
+ const watched=new WeakSet();
+ function watch(){
+  const worker=reg?.installing;
+  if(!worker||watched.has(worker))return;
+  watched.add(worker);
+  worker.addEventListener('statechange',()=>{
+   if(worker.state==='redundant'&&!reg.waiting){
+    state.error='New release could not be verified. Your saved files were kept.';
+    state.releaseAt=0;retryAt=now()+hour;save();
+   }
+   if(worker.state==='activated')resumeAfterChange();
+   paint();
+  });
+  paint();
+ }
+ function resumeAfterChange(){
+  if(pending){followUp=true;return}
+  run(false,true);
  }
  async function register(){
-  if(!sw||!window.isSecureContext){reason=' This viewer cannot install web apps.';return failed()}
-  try{
-   reg=await sw.register('./sw.js',{scope:'./',updateViaCache:'none'});
-   const watch=()=>{const w=reg.installing;if(!w)return;w.addEventListener('statechange',()=>{
-    if(w.state==='installed'&&sw.controller)updated();
-    if(w.state==='redundant'&&!verified)failed();
-    if(w.state==='activated')inspect();
-   })};reg.addEventListener('updatefound',watch);watch();
-   if(reg.waiting)updated();else if(sw.controller)await inspect();
-   if(!reg.active&&!reg.installing&&!reg.waiting)failed();
-  }catch(e){reason=' '+e.name+' while registering offline access.';if(!sw.controller)failed();else await inspect()}
+  if(reg&&(reg.active||reg.installing||reg.waiting))return;
+  reg=null;
+  const scope=new URL('./',document.baseURI).href;
+  const found=await sw.getRegistration?.(scope);
+  const current=found?.active||found?.installing||found?.waiting;
+  reg=found?.scope===scope && current?.scriptURL===new URL('./sw.js',scope).href
+   ? found : await sw.register('./sw.js',{scope:'./',updateViaCache:'none'});
+  reg.addEventListener('updatefound',watch);watch();
  }
- window.checkUpdate=async()=>{
-  if(!reg)await register();
-  if(!reg)return 'Updates unavailable in this viewer. Try Safari.';
-  try{await reg.update();if(reg.waiting||reg.installing)return 'Update detected. Close and reopen after it finishes.';await inspect();return verified?'This release is current.':'Recheck your offline files.'}
-  catch{return 'No update connection. The last saved copy is unchanged.'}
- };
- window.repairOffline=async()=>{if(!sw?.controller){await register();if(!sw?.controller)return}await inspect(true)};
- sw?.addEventListener('message',e=>{if(e.data?.type==='juice-error'){reason=' File unavailable: '+e.data.file;if(!verified)failed()}});
- sw?.addEventListener('controllerchange',()=>inspect());window.addEventListener('online',()=>{if(!verified)window.repairOffline()});
- window.addEventListener('pageshow',e=>{if(e.persisted)inspect()});
- setTimeout(()=>{if(label.textContent==='Checking offline')failed()},18000);
- register();
+ async function web(force){
+  if(!sw||!window.isSecureContext){
+   state.error='This viewer cannot manage offline files. Open the web edition in Safari.';return;
+  }
+  try{await register()}catch{
+   if(!sw.controller)state.error='Offline installation unavailable. Open online in Safari and check again.';
+   else state.network='Could not contact the update service.';
+  }
+  const online=navigator.onLine!==false;
+  const dueRelease=!recent(state.releaseAt)||now()-state.releaseAt>=state.hours*hour;
+  if(!online)state.network='Offline. Updates will be checked on reconnect.';
+  if(online && reg && (force||dueRelease) && !reg.installing && !reg.waiting){
+   try{
+    await reg.update();
+    if(!state.error){state.releaseAt=now();save()}
+    watch();
+   }catch{
+    state.network='Could not reach the update service. Your saved copy is unchanged.';
+   }
+  }
+  const worker=sw.controller;
+  if(!worker){
+   if(!reg?.installing && !reg?.waiting && !state.error)state.error='Waiting for offline access. Reopen after installation.';
+   return;
+  }
+  // Only the app's own worker may perform checks or repairs.
+  if(worker.scriptURL!==new URL('./sw.js',document.baseURI).href){
+   state.error='The JUICE OS worker does not control this window yet. Close and reopen it.';return;
+  }
+  const report=await ask(worker,online&&!reg?.waiting&&!reg?.installing);
+  if(sw.controller!==worker){followUp=true;return}
+  if(report?.type!=='CJ_OFFLINE_CHECK'){
+   state.report=null;state.error='Offline verification did not finish. Try again when the device is ready.';return;
+  }
+  state.report=report;state.checkedAt=now();
+  if(report.storageError)state.error=report.storageError==='QuotaExceededError'
+    ? 'Storage is full. Back up and free space before checking again.'
+    : 'Could not read or save offline files. Check device storage.';
+ }
+ async function runPass(force){
+  state.working=true;state.error='';state.network='';retryAt=0;paint();
+  try{
+   const local=Promise.resolve().then(()=>window.checkJuiceImports?.())
+    .catch(()=>({unavailable:true,issues:[]}));
+   await Promise.all([local.then(value=>state.imports=value),file?null:web(force)]);
+   if(file&&!state.imports?.unavailable)state.checkedAt=now();
+  }catch{state.error='The check stopped early. Your saved work is unchanged.'}
+  finally{
+   if(state.error||state.network||(!file&&!state.report?.complete)||state.imports?.unavailable)retryAt=now()+hour;
+   if(!file&&!reg?.active&&!reg?.installing&&!reg?.waiting)reg=null;
+   state.working=false;paint();
+  }
+  return state;
+ }
+ function run(force=false,refresh=false){
+  if(pending)return pending;
+  if(!force&&!refresh && (document.hidden || now()<(retryAt||due())))return Promise.resolve(state);
+  pending=runPass(force).finally(()=>{
+   pending=null;
+   if(followUp){followUp=false;run(false,true)}
+  });
+  return pending;
+ }
+ function wake(){
+  if(!document.hidden)run();
+ }
+ function frequency(hours){
+  if(!intervals.includes(hours))return;
+  state.hours=hours;save();paint();wake();
+ }
+ restore();
+ window.JuiceHealth={state,run,frequency};
+ window.checkUpdate=async()=>{const result=await run(true);return result.network||result.note};
+ window.repairOffline=()=>run(true);
+ sw?.addEventListener('controllerchange',resumeAfterChange);
+ sw?.addEventListener('message',event=>{
+  if(event.data?.type!=='juice-error'||event.source?.scriptURL!==new URL('./sw.js',document.baseURI).href)return;
+  state.error='Update incomplete. Kept the previous release. Could not verify '+String(event.data.file).slice(0,150)+'.';
+  state.releaseAt=0;retryAt=now()+hour;save();paint();
+ });
+ window.addEventListener('online',()=>{
+  if(file)return;
+  if(document.hidden){retryAt=0;state.releaseAt=0;return}
+  if(pending)followUp=true;
+  else run(true);
+ });
+ window.addEventListener('offline',paint);
+ window.addEventListener('pageshow',wake);
+ window.addEventListener('storage',event=>{if(event.key===key){restore();paint();wake()}});
+ document.addEventListener('visibilitychange',wake);
+ setInterval(wake,5*60*1000);
+ run(false,true);
 })();
 </script>
 </body></html>

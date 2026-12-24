@@ -113,6 +113,65 @@ function handleAction(action) {
   }
 }
 
+function bootCansHealth() {
+  const panel = document.getElementById('health');
+  if (!panel || !window.CansHealth) return;
+  const status = document.getElementById('health-status');
+  const badge = document.getElementById('health-due');
+  const field = document.getElementById('health-command');
+  const key = 'juice.cans.health.confirmed.v1';
+  let sessionCheck = 0;
+  function refresh() {
+    let last = sessionCheck;
+    try { last = localStorage.getItem(key) || last; } catch {}
+    const {due, next} = CansHealth.reminder(last);
+    badge.textContent = due ? 'Weekly check due' :
+      'Next reminder ' + new Date(next).toLocaleDateString(undefined, {day:'numeric',month:'short'});
+    badge.classList.toggle('due', due);
+  }
+  function openPanel() {
+    if (location.hash !== '#health') return;
+    panel.open = true;
+    panel.scrollIntoView({block:'start'});
+  }
+  panel.querySelectorAll('[data-maintenance]').forEach(button => {
+    button.addEventListener('click', async () => {
+      const mode = button.dataset.maintenance;
+      const text = CansHealth.command(mode);
+      const instruction = mode === 'update' ? 'Paste in a-Shell, press Return, then type UPDATE to install.' :
+        'Paste in a-Shell and press Return to see the result.';
+      field.hidden = true;
+      try {
+        await navigator.clipboard.writeText(text);
+        status.textContent = 'Copied. ' + instruction;
+      } catch {
+        field.hidden = false;
+        field.value = text;
+        field.focus();
+        field.select();
+        status.textContent = 'Copy the selected command. ' + instruction;
+      }
+    });
+  });
+  document.getElementById('health-done').addEventListener('click', () => {
+    sessionCheck = Date.now();
+    try {
+      localStorage.setItem(key, String(sessionCheck));
+      status.textContent = 'Reminder reset for seven days. Results stay in a-Shell.';
+    } catch {
+      status.textContent = 'Reminder reset for this session only. Device storage is unavailable.';
+    }
+    refresh();
+  });
+  window.addEventListener('hashchange', openPanel);
+  window.addEventListener('pageshow', refresh);
+  window.addEventListener('storage', event => { if (event.key === key) refresh(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  panel.addEventListener('toggle', refresh);
+  refresh();
+  openPanel();
+}
+
 function bootChlomimCommandHelper() {
   CansCSV.init(buildCommand, isVideo);
   document.querySelectorAll('.sign[data-action]').forEach(card => {
@@ -239,6 +298,7 @@ function bootChlomimCommandHelper() {
   showDestination();
   buildCommand();
   if(window.parent!==window)window.parent.postMessage({type:'juice:cans-ready'},location.origin);
+  bootCansHealth();
 }
 
 window.addEventListener('load', bootChlomimCommandHelper);

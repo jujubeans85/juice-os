@@ -2,6 +2,8 @@ JUICE OS   /   FOLIO EDITION
 
 Save JUICE-OS.html in Files and import it in Folio. Open that same entry each time. The file includes the launcher, a blank Message Desk, wallpapers and fonts. You can keep network access off. A globe opens a website. For the full offline suite open https://jujubeans85.github.io/juice-os/ in Safari, add it to your Home Screen, then open that icon online until it says Offline ready.
 
+Tap the status light or open Settings → Health & updates. Folio verifies private app copies locally while you use it. Choose a daily, six-hour or weekly interval. To update the Folio launcher, back up and replace the file in the same entry. The web edition stages updates for all bundled apps. For separate a-Shell tools open Juice Cans → a-Shell health.
+
 Tap Perch Studio to select the portable Perch Studio HTML file, its original ZIP or the original private JUICE-OS.html. Your copy stays on this device.
 
 Tap Add app to select your own trusted local files. A ZIP should include a self-contained page or an index.html with simple relative assets. Check warnings before installing. Keep your originals. A multi-file project needing modules, permissions or a server should open in Folio directly or on its existing site.

@@ -164,3 +164,20 @@ test('failed fingerprinting or a missing parser never offers HTML installation',
   assert.equal(x.panel.findAll(i=>i.tag==='button'&&i.textContent.includes('Trust')).length,0);
  }
 });
+
+test('health checks local imports without running them or changing the saved code or state',async()=>{
+ const x=await screen();
+ await x.drop(file(plain));await x.click('Trust & add to dock');
+ const app=x.cfg().custom[0];
+ x.store.set('state.'+app.id,{rev:1,value:'keep me'});
+ const before=structuredClone(x.store);
+ const ok=await x.env.checkJuiceImports();
+ assert.equal(ok.total,1);assert.equal(ok.verified,1);assert.deepEqual(x.store,before);
+ x.store.set(app.file,'tampered');
+ const issue=await x.env.checkJuiceImports();
+ assert.equal(issue.issues[0].why,'File changed');
+ x.store.delete(app.file);
+ assert.equal((await x.env.checkJuiceImports()).issues[0].why,'Missing file');
+ assert.equal(x.store.get('state.'+app.id).value,'keep me');
+ assert.equal(x.launched.length,0);assert.equal(x.network.length,0);
+});

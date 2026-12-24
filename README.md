@@ -10,6 +10,23 @@ An always-dark iPad Home Screen for small, trusted HTML apps. Install once, then
 4. Use the picture button to pick a wallpaper and clock type. Open **My apps → •••** to move, hide or update an app. The globe opens a separate website with its own data and network requirements.
 5. For a single-file install, [download the Folio ZIP](https://github.com/jujubeans85/juice-os/raw/refs/heads/main/docs/JUICE-OS-Folio.zip). Extract in Files and import JUICE-OS.html into Folio. Reuse that entry when you update.
 
+## Health & updates
+
+Open [Health & updates](https://jujubeans85.github.io/juice-os/?health=1) or tap the status light at the top of Home. **Check & repair** runs immediately. **Daily** is the default. Choose **Every 6 hours** or **Weekly** for this installation.
+
+- JUICE OS verifies the release files on launch. It checks for a new release when due, on reconnect, or when requested. While open, it checks the schedule every five minutes. A check missed while the app was closed runs when you return. The browser may also check for new service workers during navigation.
+- The dashboard lists the launcher, eight built-in apps, Juice Swapper and Message Desk. A verified result covers file integrity. It cannot confirm a live service, device permission, or every feature. Damage is repaired from matching release files when online. A failed or partial update leaves the active version in place.
+- **Update ready** means the browser has staged a new release. Save edits and close every JUICE OS tab and window. Reopen the usual icon. There is no forced reload. Website links, Apple Shortcuts and third-party servers remain external.
+- Private imports and installed Perch Studio are checked locally against their saved fingerprints. No imported code runs during a check. Health checks do not open your app saves. Use **Manage apps & updates** for a reviewed replacement. The local Folio edition checks imports on the same schedule. Back up and replace its file manually to update the launcher.
+
+### Cans on iPad
+
+Open [Cans → a-Shell health](https://jujubeans85.github.io/juice-os/?app=cans#health). Each newly generated batch runs an offline version check before starting. Old copied commands and exported scripts keep their old behaviour. Once a week Cans reminds you to review the tools.
+
+1. Tap **Copy local check** and paste into a-Shell. Check the yt-dlp version, its declared EJS requirement and the Apple WebKit package. A plugin installed manually may have no package record. If FFmpeg is built into a-Shell, use **Copy FFmpeg check** for its version.
+2. To update between batches, tap **Copy updater**, paste in a-Shell and type `UPDATE` when prompted. A blank answer cancels. The updater checks stable release metadata on PyPI, requests only wheels for yt-dlp, compatible EJS and Apple WebKit in a single pip operation, then verifies package versions. It leaves pip and FFmpeg alone. If interrupted, check the installed set again.
+3. Tap **I ran the check** to reset the seven-day reminder. This records a date, never a successful result. The browser cannot read a-Shell's packages or run an unattended installation.
+
 ## Included in JUICE OS 1.4
 
 The web edition serves Juice Brush, Play Art Layers, Between Beeps, Juice Scanner, Juice Cans, Extract Juice, Hit the Road Juice and Care Desk from `docs/apps/`. Juice Swapper uses the same editor as the toolbar. The shell caches their static files as one release. Each tool opens only when tapped. Use Home to exit. Save edits before returning home.
@@ -72,7 +89,7 @@ The code in this repository and the published site are public. The original Betw
 
 A browser origin can be shared across different paths on the same domain, including other GitHub Pages projects. A separate database name does not isolate a site from other scripts on that origin. Use a dedicated private origin for sensitive work. An unlocked device can expose local data. Removing an installation, clearing site data or storage pressure can erase saves. Safari, Home Screen apps and Folio can have different local stores.
 
-Check for shell updates under **Settings → Installation & updates**. Finish editing and close all windows when an update is ready. Use **Check & repair offline files** if the integrity check fails. To replace an imported app, choose **My apps → ••• → Install update**. Rollback switches code and keeps current saves. Back up first if the data format changes.
+Use **Settings → Health & updates** to review the latest verification and update status. To replace an imported app, choose **My apps → ••• → Install update**. Rollback switches code and keeps current saves. Back up first if the data format changes.
 
 ## Extend
 

@@ -61,8 +61,9 @@ async function change(fn,extra){
  config=next;render()
  }finally{busy=false}
 }
-function close(){modal.close();panel.replaceChildren()}
+function close(){modal.close();panel.replaceChildren();window.renderJuiceHealth=null}
 function show(title,back,...parts){
+ window.renderJuiceHealth=null;
  $('toast').hidden=true;
  $('title').textContent=title;$('previous').hidden=!back;$('previous').onclick=back?protect(back):null;
  panel.replaceChildren(...parts);if(!modal.open)modal.showModal();
@@ -186,7 +187,7 @@ function perchPicker(){
 async function launchApp(a,transfer){
  if(a.kind==='swapper' && built.includes(a)){close();return openStudio()}
  if(a.kind==='suite' && portable && built.includes(a)){
-  const link=$el('a');link.href='https://jujubeans85.github.io/juice-os/?app='+a.id;
+  const link=$el('a');link.href='https://jujubeans85.github.io/juice-os/?app='+a.id+(transfer?.health?'#health':'');
   link.target='_blank';link.rel='noopener noreferrer';document.body.append(link);link.click();link.remove();return;
  }
  if(a.kind==='shortcut'){
@@ -843,23 +844,33 @@ async function restoreAll(f){
 }
 function settings(){
  show('Settings',null,action('My apps',library,'','grid'),action('Juice Swapper',()=>openStudio(),'','studio'),action('Wallpaper & type',personalise,'','photo'),
- action('Installation & updates',install,'','update'),heading('Private backup'),
+ action('Health & updates',install,'','update'),heading('Private backup'),
  help('Includes Message Desk, local imports and their saves, wallpapers, pins and icon history. Use Care Desk’s encrypted backup for your log. Other built-in apps and websites keep their own data. Backups are unencrypted. Keep them in a private folder. Other web apps on the same domain can access browser storage. For sensitive data use the private edition or Folio.'),
  group(action('Back up to Files',exportAll,'strong','download'),action('Restore',()=>pick('.json,application/json',restoreAll))),
  help('The Home Screen app and Safari can have separate data. Use the same icon each time. Removing the app or clearing website data can erase local saves.'),
  heading('JUICE OS 1.4 · '+(window.JUICE_REV||'Local').slice(0,8)));
 }
-function install(){
- const stand=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
- const parts=[heading($('offlabel').textContent),help(window.offlineNote||'Checking your saved files…')];
- if(!portable){
- if(!stand)parts.push(heading('Install on iPad'),help('Open in Safari. Tap Share, then Add to Home Screen. Turn on Open as Web App and tap Add. Open that icon once while online and wait for Offline ready.'));
- parts.push(action('Check for updates',async()=>{notify('Checking the latest release…');const msg=await window.checkUpdate();install();notify(msg)},'strong','update'),action('Check & repair offline files',async()=>{await window.repairOffline();install()},'','download'))
+// Read-only. The checker never runs a private app or reads its saved state.
+window.checkJuiceImports=async()=>{
+ await ready;
+ const stored=await read('cfg')||defaults();
+ const imports=stored.custom.concat(stored.perch?[stored.perch]:[]).filter(a=>a.kind!=='link'&&a.kind!=='shortcut');
+ const result={total:imports.length,issues:[],verified:0};
+ for(const app of imports){
+  const body=app.file?await read(app.file):null;
+  const hash=typeof body==='string'?await fingerprint(body):'';
+  const why=typeof body!=='string'?'Missing file':!hash||!app.hash?'No fingerprint':
+   hash!==app.hash?'File changed':executable(app)&&!guard.approved(app,hash)?'Review required':'';
+  if(why)result.issues.push({name:app.name,why});
+  else result.verified++;
  }
- parts.push(heading('On this device'),help('Play Art Layers opens local 1.5 files offline. Shared links need a connection. Perch Studio uses your private file. A globe on an icon means a separate website. For local storage protection, ask the browser to keep this app’s files. Keep a backup too.'));
- if(navigator.storage?.persist)parts.push(action('Request persistent storage',async()=>notify(await navigator.storage.persist()?'Storage protection granted.':'Storage protection unavailable. Keep a backup.')));
- if(!portable)parts.push(heading('Folio edition'),help('The smaller file includes Message Desk, Juice Swapper, Pin and GUARD. Its suite tiles open this web edition in Safari.'),action('Download Folio ZIP',()=>{const a=$el('a');a.href='./JUICE-OS-Folio.zip';a.download='JUICE-OS-Folio.zip';a.click()},'','download'));
- show('Offline & updates',null,...parts)
+ // Do not report a clean scan if another tab changed the catalogue mid-check.
+ if(((await read('cfg'))?.rev||0)!==stored.rev)throw Error('Catalogue changed');
+ return result;
+};
+function install(){
+ window.openJuiceHealth({$el,show,group,action,help,heading,library,notify,built,
+  cans:()=>launchApp(built.find(a=>a.id==='cans'),{health:true})});
 }
 document.querySelectorAll('[data-icon]').forEach(n=>n.innerHTML=glyph(n.dataset.icon));
 $('iconStudio').onclick=protect(()=>openStudio());
@@ -878,6 +889,7 @@ const ready=(async()=>{
 if(!portable && window.location?.search){
  const requested=new URLSearchParams(window.location.search).get('app');
  const target=built.find(app=>app.kind==='suite'&&app.id===requested);
- if(target)ready.then(protect(()=>{if(!active&&!modal.open)return launchApp(target)}));
+ if(target)ready.then(protect(()=>{if(!active&&!modal.open)return launchApp(target,target.id==='cans'&&location.hash==='#health'?{health:true}:undefined)}));
+ else if(new URLSearchParams(window.location.search).has('health'))ready.then(protect(()=>{if(!active&&!modal.open)install()}));
 }
 })();

@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 
 <title>Juice Cans</title>
-<link rel="stylesheet" href="styles.css?v=20261223-csv">
+<link rel="stylesheet" href="styles.css?v=20261224-health">
 <meta name="referrer" content="no-referrer">
 
 
@@ -34,6 +34,22 @@
     <span class="kicker">STEP 1 + 2 + 3</span>
     <h2>DROP YOUR BATCH</h2>
     <p id="batch-intro">Up to 200 tracks. No links needed.</p>
+    <details id="health">
+      <summary>a-Shell health <span id="health-due"></span></summary>
+      <p>Each new batch checks local package versions before it starts. Only a-Shell sees the results. Batches never install updates.</p>
+      <div class="mini-controls">
+        <button type="button" data-maintenance="check">Copy local check</button>
+        <button type="button" data-maintenance="ffmpeg">Copy FFmpeg check</button>
+      </div>
+      <p>Paste in a-Shell and press Return. If FFmpeg is built in, its own check prints the version.</p>
+      <p>Between batches, the updater can install yt-dlp, the matching EJS package and the Apple WebKit plugin from PyPI. Type <b>UPDATE</b> in a-Shell to confirm. Press Return to cancel.</p>
+      <div class="mini-controls">
+        <button type="button" data-maintenance="update">Copy updater</button>
+        <button type="button" id="health-done">I ran the check</button>
+      </div>
+      <p id="health-status" role="status">Confirm after checking to reset the seven-day reminder on this device.</p>
+      <textarea id="health-command" hidden readonly rows="3" spellcheck="false" aria-label="a-Shell maintenance command"></textarea>
+    </details>
     <section id="scan-receipt" hidden aria-label="Juice Scanner results">
       <strong id="scan-count" role="status"></strong>
       <details id="scan-gaps" hidden>
@@ -157,7 +173,7 @@
     <b>Troubleshooting</b>
     <code>If a URL fails, check the complete original link; keep video and playlist IDs.
 If a file is missing, check the selected destination and a-Shell’s errors.
-If yt-dlp is missing, run: pip install --upgrade yt-dlp
+If yt-dlp is missing, open a-Shell health at the top of this page.
 If shell gets weird, cancel and return to prompt before pasting again</code>
 
     <p class="legal-note">Personal/permitted media only. Commands and scripts run only when you start them in a-Shell.</p>
@@ -168,13 +184,14 @@ If shell gets weird, cancel and return to prompt before pasting again</code>
 <footer>FOR CHLOBO N MIMI · PERSONAL LAB · JUICE PLUR</footer>
 <div role="status" class="toast" id="toast">ready</div>
 
-<script src="command-builder.js?v=20261223-csv"></script>
+<script src="health.js?v=20261224-health"></script>
+<script src="command-builder.js?v=20261224-health"></script>
 <script src="find-recordings.js?v=20261220-auto"></script>
 <script src="../scan/catalogue.js"></script>
 <script src="../scan/recordings.js"></script>
 <script src="lookup.js?v=20261223-csv"></script>
 <script src="csv-batch.js?v=20261223-csv"></script>
-<script src="main.js?v=20261223-csv"></script>
+<script src="main.js?v=20261224-health"></script>
 </body>
 </html>
 

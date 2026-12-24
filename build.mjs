@@ -13,14 +13,7 @@ for (const app of apps) {
  if (app.kind==='suite' && (app.url || !read('apps/'+app.id+'/index.html').includes('<title>'))) throw Error('Missing bundled app '+app.id);
 }
 write('registry.js','window.JUICE_APPS='+JSON.stringify(apps).replaceAll('<','\\u003c')+';\n');
-const template=text('assets/sw.template.js').replace('__HOME__',()=>JSON.stringify(read('index.html')))
- .replace('cj-track-scanner-shell:', 'juice-os-shell:')
- .replace('await self.skipWaiting();','// Use Perch Studio’s update policy. Activate after all old clients close.')
- .replace(" || address === resolveAsset('scanner/')",'')
- .replace('if (await cache.match(address)) continue;',`const old = await cache.match(address);
-          if(old) { try { await verifyResponse(file,old); continue; } catch {} }`)
- .replace('complete = Array.from(knownPaths).every(url => entries.has(url));',`complete = Array.from(knownPaths).every(url => entries.has(url));
-        if (complete) for (const file of Object.keys(assets)) await verifyResponse(file,await cache.match(resolveAsset(file)));`);
+const template=text('assets/sw.template.js').replace('__HOME__',()=>JSON.stringify(read('index.html')));
 const status=text('assets/status.js');
 const getList=()=>readdirSync('docs',{recursive:true,withFileTypes:true}).filter(x=>x.isFile()).map(x=>x.parentPath.replace(/^docs/,'').replace(/^\//,'')+(x.parentPath==='docs'?'':'/')+x.name).filter(f=>!['.nojekyll','sw.js','JUICE-OS.html','JUICE-Icon-Studio.html','JUICE-OS-Folio.zip','offline.js'].includes(f)).sort();
 const sources=Object.fromEntries(getList().map(f=>[f,hash(readFileSync('docs/'+f))]));

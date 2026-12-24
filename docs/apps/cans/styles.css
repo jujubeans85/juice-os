@@ -400,3 +400,22 @@ button:disabled { cursor:not-allowed; }
 #source-url[readonly] { min-height:88px; height:7rem; }
 #generated-command { max-height:15rem; overflow:auto; }
 .toast { pointer-events:none; max-width:calc(100% - 36px); }
+#health {
+  margin-top:16px;
+  padding:0 14px;
+  border:1px solid #bd704699;
+  border-radius:16px;
+  background:#20130ed9;
+  color:#ffcb9f;
+  font:650 1rem/1.45 system-ui,sans-serif;
+  scroll-margin-top:16px;
+}
+#health[open] { padding-bottom:14px; }
+#health summary { cursor:pointer; min-height:var(--juice-touch); padding:12px 0; }
+#health-due { display:inline-block; margin-left:6px; font-size:.83rem; color:#a4e2d1; }
+#health-due.due { color:#ffdf87; }
+#health p { margin:6px 0; font:500 .91rem/1.5 system-ui,sans-serif; color:#fff1e5; }
+#health button { font:650 .91rem/1.3 system-ui,sans-serif; flex:1 1 160px; }
+#health button:not([data-maintenance=check]) { background:#402519; color:#fff; border:1px solid #bd7046; }
+#health #health-status { color:#ffdaab; margin-top:12px; }
+#health-command { font:16px monospace; }

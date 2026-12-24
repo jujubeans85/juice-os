@@ -37,6 +37,7 @@
   status.setAttribute('role','status');
   status.textContent='Opening '+app.name+'…';
   if(app.id==='brush'&&transfer?.bytes)url.search='?from=beeps',url.hash='music';
+  if(app.id==='cans'&&transfer?.health===true)url.hash='health';
   let closed=false,leaving=false;
   function receive(e){
    if(closed||leaving||e.source!==frame.contentWindow||e.origin!==location.origin||!e.data)return;

@@ -1,7 +1,7 @@
 'use strict';
 
 // The revision and SHA-256 digests are generated from the actual release files.
-const revision = '42251a4a7e660956';
+const revision = 'e3fcc007d6f551ec';
 const assets = {
   "acorn.js": "b0a219e5345e4172cbee60f370ff882dfd3fe6b77f1df82e91bde78b119f7a9c",
   "apps/beeps/index.html": "74fe447227850d4b21922af3c24103f320ab5a44b77b6b366d15679eb03f8d87",
@@ -46,20 +46,21 @@ const assets = {
   "apps/brush/working.css": "7dfe9ffc071e0d886a6d7fea223a29a88269e8b9f3a3630aa91c98813a8120e5",
   "apps/brush/working.js": "df3658bf43c15ae4a3bbc6b79bdd678f0aac812b540dad91ef49959afdd27e8f",
   "apps/cans/assets/IMG_0511.jpeg": "796b165e7591726de41b8a29e6938c037fa9540894c94bf6aeefff6360b190be",
-  "apps/cans/command-builder.js": "7386e2348c6c01e5005a62c1cebfdfdc0d75ab825e2d2f36040d187174fcdfc0",
+  "apps/cans/command-builder.js": "44eddf03b45c1cec945d29d535a628b73b5b5ac2e0f49d4309bfb27579180f0e",
   "apps/cans/csv-batch.js": "48ed7a7e4f9f81f21769a55209f7c5f6ddd75456ce125fc165cb36b8490ddc8b",
   "apps/cans/find-recordings.js": "a38d71d5cf385741d878bbd92ade190f5b620b3bf0c9a1211c6feb9d486750d9",
+  "apps/cans/health.js": "16df4eb856dceccb10dab2d84bcb68332ca207f2e348080aa8355835ca98db33",
   "apps/cans/identity/icon-180.png": "69ea6d32f1a6aa1b3ea6f388a168c3f55f850d91bd52701cb37c933edda7970b",
   "apps/cans/identity/icon.svg": "62b4ae899d230f1f2b190d27205a587c9a2a7d87e252baab68c2e54df780fea4",
   "apps/cans/identity/identity.css": "1be7c1a537045e47886919e36c4dfee5f2666e07ba0aa8b78a0279bd75498f43",
-  "apps/cans/index.html": "59e50a17df7b273bcfb3c3f049bb6df6933e80545804416b1b47a5d4474c2699",
+  "apps/cans/index.html": "24f3e062ecfa13167936cf8fc8726825f9ac4e074fb4e8aaf1af7d23c7a2af0d",
   "apps/cans/lookup.js": "cc7660716f0bf55be71c658f8d5d2f14dcd07cf6c379e73111286e0c037edd48",
-  "apps/cans/main.js": "fdfaf3b58e6aaba63242716872e26bdae50422993f7b34365f308c74f8bd8e1e",
+  "apps/cans/main.js": "f47cdfe57456190fda326099301d4357d4db60960585916bf3128167ec4815b5",
   "apps/cans/prompt-v3.1.js": "7ff81e5932799c1f3db46601fef287c3f867ded2eee3f7880e9f4082896781a6",
   "apps/cans/prompt-v3.css": "1d7a5dbcef56f956044a050d0f2f0336b6917269533a3051537fbb56918de51e",
   "apps/cans/prompt.html": "f379aa22dd332e96bc2d1c014dbaa6a5a5c8242911647d285cd626074d826afd",
   "apps/cans/recipe-v3.mjs": "a4b50e08b7dca57abc993a7534219a41437f7e7650d59b69b8a516c15af53b34",
-  "apps/cans/styles.css": "4a0e4b845593e890f1c5c2592b4aa14b90151962a125e78c8926fd6f186632ab",
+  "apps/cans/styles.css": "98dcf63017b36f85770b147cb34921cecb4d83e217a724348c3a9d53ebee0d4e",
   "apps/care/index.html": "9d249e3f02c2b8e6fa2955e757d5d47756f0d4cc4235988a6612d9d82840949c",
   "apps/extract/index.html": "935444dcd1b2629a197f95ca48524eb2d0825f0d9773d34b498cabd1887bcd14",
   "apps/play-art/index.html": "7b282dccb33101eea910c0db7de4367a4420ffedf5aa50cd768d2ca30b770dfa",
@@ -89,14 +90,15 @@ const assets = {
   "fonts/space-grotesk-OFL.txt": "18a4de52385f6b988782639d5d0cc1326e5a8c2de9a7f01d7b20d9aedcc60943",
   "guard.css": "a551e71e614a53859e32d4f0ca7c7d71b2e0a5279f34a3cb3f3e32a255528248",
   "guard.js": "f988d31a8030624d86ef4c83c1bd1b32ecfddced7897efead5993a872976aebd",
-  "home.css": "526df59ec346746a3802e977fc1de754479626aa569023d1be95c7d65658f8aa",
-  "home.js": "31190f9c509df898ab856e5e2f25b3149151e49dd7e56907747f460711e3a72f",
+  "health.js": "19a68dd2b8f5669896dd6a126c986710e6d7378ef82462df8ba9ff8916229fee",
+  "home.css": "03311677553a2bf291e3175599c5a60615aa609eb98b1578477d9457ecbdcd65",
+  "home.js": "9bf9a98ba47bde20184625685fca715816314e82df1c8355fc6e86d1ecbbf612",
   "icon-180.png": "886803196b7ac6ba663c33ce4829f46a48b97f5b1c7f6d4c227073cc03babd74",
   "icon-192.png": "9149e1f8031af98c4540c9fabd7f1f5243f9838a083477a03f9fb84e7e976ec6",
   "icon-512.png": "fbbc4407d6ec745c2cc3c399db312eba7cbfabed29f06e5b77ecc4e3e6949699",
   "icon-store.js": "c5f8e7e96c84353f17b7ca7ee19b3cd01aaeb6809d15e50dd6b397f47760e04f",
   "icons.js": "9e0602e159956556900e540f9e8717793c904c9a7c224e624849a207d557b3f2",
-  "index.html": "ef79ad8caecb4fe30dc4c674aab9c2beb779f91109f5a07bc1d38915e1a3af33",
+  "index.html": "ebbd6adbff49f530e0b73b8595e3c29a27f880d18f728b8bda2ea6735a125a39",
   "manifest.webmanifest": "df9047e20b152abb8bb6581c8ff327f5a285845bc3539d73f1613015fcfbcf5e",
   "penguins.js": "498679aae4b0ceb205139f11fbbadedcaa934b4d8471d2d48f18f17c1da496dd",
   "pins.js": "8986420a42b14ff924836820df89a4326c90ca2242c02027263d606159609e36",
@@ -105,51 +107,53 @@ const assets = {
   "runner.js": "837aa18ff67deff54dcd5d4fe75232bba8861828e0ccba8b0525c41916399c5c",
   "studio.css": "84764f782e2dde2445419195d9ffd32ecee2c98e0b36f793b3ef4ad5889a9c50",
   "studio.js": "4fc8aaeb4b57056845f268ba073ca8f2146711b235137f50130345393d3e91a8",
-  "suite.js": "2469c84c8055c7ce86ca1fc0c6b7af9672f54ff7dc9b9bb5502a7d1e38ab6b45",
-  "offline.js": "86aba91b13d78eceda3b71d4460d360af6628dabf2439432962b5ff77c9bf371"
+  "suite.js": "c2954673f5dd6a38f4bacab02d0de15c5dc116359ca471fc1ca21dfa0012b078",
+  "offline.js": "6f99a260e9ff46295ca05af004e5f722932d6c24074bcf09948c6a94d4fe2c62"
 };
+const files = Object.keys(assets);
 const scope = self.registration.scope;
 const cachePrefix = 'juice-os-shell:' + encodeURIComponent(scope) + ':';
 const cacheName = cachePrefix + revision;
 const resolveAsset = file => new URL(file, scope).href;
 const homeURL = resolveAsset('index.html');
-const knownPaths = new Set(Object.keys(assets).map(resolveAsset));
+const knownPaths = new Map(files.map(file => [resolveAsset(file), file]));
 
-async function verifyResponse(file, response) {
-  if (!response.ok || response.redirected) throw new Error('Missing app file: ' + file);
-  const digest = await crypto.subtle.digest('SHA-256', await response.clone().arrayBuffer());
+// Consume each response once. A neutral copy avoids private host Vary headers
+// on offline reopens and lets us hash the exact bytes we store or return.
+async function checkedResponse(file, response) {
+  if (!response?.ok || response.redirected) throw new Error('Missing app file: ' + file);
+  const bytes = await response.arrayBuffer();
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
   const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
   if (hex !== assets[file]) throw new Error('App files are from different releases: ' + file);
+  const headers = {'Content-Type': response.headers.get('Content-Type') || 'application/octet-stream'};
+  return new Response(bytes, {headers});
 }
 
 async function readOfflineAsset(file) {
   const options = {cache: 'reload', credentials: 'same-origin', redirect: 'error'};
   // A static host may redirect /index.html or inject markup. Keep a byte-exact entry.
-  const asset = file === 'index.html' ? new Response("<!doctype html>\n<html lang=\"en-AU\"><head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' blob: data:; media-src blob: data:; frame-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'\">\n<meta name=\"referrer\" content=\"no-referrer\">\n<meta name=\"theme-color\" content=\"#06060e\">\n<meta name=\"color-scheme\" content=\"only dark\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"JUICE OS\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n<title>JUICE OS</title>\n<link rel=\"manifest\" href=\"manifest.webmanifest\">\n<link rel=\"apple-touch-icon\" href=\"icon-180.png\">\n<link rel=\"icon\" href=\"icon-192.png\">\n<link rel=\"stylesheet\" href=\"home.css\">\n<link rel=\"stylesheet\" href=\"desk.css\">\n<link rel=\"stylesheet\" href=\"studio.css\">\n<link rel=\"stylesheet\" href=\"guard.css\">\n</head><body>\n<main id=\"home\">\n<div id=\"canvas\" aria-hidden=\"true\"></div>\n<header id=\"top\">\n<h1><svg viewBox=\"0 0 48 38\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M2 25 12 3h7L9 25zm11 0L23 3h7L20 25zm11 0L34 3h11l-9.4 21C31 34 24 36 14 36H1l3.3-7H17q5.2 0 7-4Z\"/></svg>JUICE<span>OS</span></h1>\n<div class=\"tools\">\n<button id=\"offline\" class=\"glass\" aria-label=\"Offline status and installation\"><i></i><span id=\"offlabel\">Checking offline</span></button>\n<button id=\"iconStudio\" class=\"glass\" aria-label=\"Juice Swapper\"><span data-icon=\"studio\"></span><b>Juice Swapper</b></button>\n<button id=\"library\" class=\"glass round\" aria-label=\"Manage apps\" data-icon=\"grid\"></button>\n<button id=\"wall\" class=\"glass round\" aria-label=\"Wallpaper and type\" data-icon=\"photo\"></button>\n<button id=\"settings\" class=\"glass round\" aria-label=\"Settings\" data-icon=\"settings\"></button>\n</div></header>\n<div class=\"mid\"><div id=\"clock\"><div id=\"digits\"><span id=\"hours\"></span><span id=\"dots\"><i></i><i></i></span><span id=\"minutes\"></span><small id=\"period\"></small></div>\n<div id=\"date\"></div></div></div>\n<section id=\"dock\" class=\"glass\" aria-label=\"Apps\"></section>\n<noscript>Open JUICE OS in Safari with JavaScript enabled.</noscript>\n</main>\n<div id=\"work\" hidden><header id=\"chrome\"><button id=\"closeApp\" class=\"ctl\" aria-label=\"Return home\"><span data-icon=\"home\"></span>Home</button><strong id=\"appTitle\"></strong><button id=\"more\" aria-label=\"App details\" data-icon=\"more\" class=\"round ctl\"></button></header><div id=\"surface\"></div></div>\n<dialog id=\"modal\" aria-labelledby=\"title\"><header><button id=\"previous\" class=\"ctl round\" data-icon=\"back\" aria-label=\"Back\"></button><h2 id=\"title\"></h2><button id=\"dismiss\" class=\"ctl round\" data-icon=\"close\" aria-label=\"Close\"></button></header><div id=\"panel\"></div></dialog>\n<div role=\"status\" id=\"toast\" hidden></div>\n<script src=\"icons.js\"></script>\n<script src=\"runner.js\"></script>\n<script src=\"desk.js\"></script>\n<script src=\"registry.js\"></script>\n<script src=\"acorn.js\"></script>\n<script src=\"guard.js\"></script>\n<script src=\"bundle.js\"></script>\n<script src=\"icon-store.js\"></script>\n<script src=\"penguins.js\"></script>\n<script src=\"pins.js\"></script>\n<script src=\"studio.js\"></script>\n<script src=\"suite.js\"></script>\n<script src=\"home.js\"></script>\n<script src=\"offline.js\"></script>\n</body></html>\n", {headers:{'Content-Type':'text/html;charset=utf-8'}}) : await fetch(resolveAsset(file), options);
-  await verifyResponse(file, asset);
-  return asset;
+  const asset = file === 'index.html' ? new Response("<!doctype html>\n<html lang=\"en-AU\"><head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' blob: data:; media-src blob: data:; frame-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'\">\n<meta name=\"referrer\" content=\"no-referrer\">\n<meta name=\"theme-color\" content=\"#06060e\">\n<meta name=\"color-scheme\" content=\"only dark\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"JUICE OS\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n<title>JUICE OS</title>\n<link rel=\"manifest\" href=\"manifest.webmanifest\">\n<link rel=\"apple-touch-icon\" href=\"icon-180.png\">\n<link rel=\"icon\" href=\"icon-192.png\">\n<link rel=\"stylesheet\" href=\"home.css\">\n<link rel=\"stylesheet\" href=\"desk.css\">\n<link rel=\"stylesheet\" href=\"studio.css\">\n<link rel=\"stylesheet\" href=\"guard.css\">\n</head><body>\n<main id=\"home\">\n<div id=\"canvas\" aria-hidden=\"true\"></div>\n<header id=\"top\">\n<h1><svg viewBox=\"0 0 48 38\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M2 25 12 3h7L9 25zm11 0L23 3h7L20 25zm11 0L34 3h11l-9.4 21C31 34 24 36 14 36H1l3.3-7H17q5.2 0 7-4Z\"/></svg>JUICE<span>OS</span></h1>\n<div class=\"tools\">\n<button id=\"offline\" class=\"glass\" aria-label=\"Offline status and installation\"><i></i><span id=\"offlabel\">Checking offline</span></button>\n<button id=\"iconStudio\" class=\"glass\" aria-label=\"Juice Swapper\"><span data-icon=\"studio\"></span><b>Juice Swapper</b></button>\n<button id=\"library\" class=\"glass round\" aria-label=\"Manage apps\" data-icon=\"grid\"></button>\n<button id=\"wall\" class=\"glass round\" aria-label=\"Wallpaper and type\" data-icon=\"photo\"></button>\n<button id=\"settings\" class=\"glass round\" aria-label=\"Settings\" data-icon=\"settings\"></button>\n</div></header>\n<div class=\"mid\"><div id=\"clock\"><div id=\"digits\"><span id=\"hours\"></span><span id=\"dots\"><i></i><i></i></span><span id=\"minutes\"></span><small id=\"period\"></small></div>\n<div id=\"date\"></div></div></div>\n<section id=\"dock\" class=\"glass\" aria-label=\"Apps\"></section>\n<noscript>Open JUICE OS in Safari with JavaScript enabled.</noscript>\n</main>\n<div id=\"work\" hidden><header id=\"chrome\"><button id=\"closeApp\" class=\"ctl\" aria-label=\"Return home\"><span data-icon=\"home\"></span>Home</button><strong id=\"appTitle\"></strong><button id=\"more\" aria-label=\"App details\" data-icon=\"more\" class=\"round ctl\"></button></header><div id=\"surface\"></div></div>\n<dialog id=\"modal\" aria-labelledby=\"title\"><header><button id=\"previous\" class=\"ctl round\" data-icon=\"back\" aria-label=\"Back\"></button><h2 id=\"title\"></h2><button id=\"dismiss\" class=\"ctl round\" data-icon=\"close\" aria-label=\"Close\"></button></header><div id=\"panel\"></div></dialog>\n<div role=\"status\" id=\"toast\" hidden></div>\n<script src=\"icons.js\"></script>\n<script src=\"runner.js\"></script>\n<script src=\"desk.js\"></script>\n<script src=\"registry.js\"></script>\n<script src=\"acorn.js\"></script>\n<script src=\"guard.js\"></script>\n<script src=\"bundle.js\"></script>\n<script src=\"icon-store.js\"></script>\n<script src=\"penguins.js\"></script>\n<script src=\"pins.js\"></script>\n<script src=\"studio.js\"></script>\n<script src=\"suite.js\"></script>\n<script src=\"health.js\"></script>\n<script src=\"home.js\"></script>\n<script src=\"offline.js\"></script>\n</body></html>\n", {headers:{'Content-Type':'text/html;charset=utf-8'}}) : await fetch(resolveAsset(file), options);
+  return checkedResponse(file, asset);
 }
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(cacheName);
     try {
-      const list = Object.keys(assets);
+      const list = files.slice();
       const batches = await Promise.allSettled(Array.from({length:5},async()=>{
         while(list.length){
           const file = list.shift();
           try {
             const response = await readOfflineAsset(file);
-            // A neutral Response avoids private host Vary headers on offline reopens.
-            const headers = new Headers();
-            headers.set('Content-Type',response.headers.get('Content-Type') || 'application/octet-stream');
-            await cache.put(resolveAsset(file),new Response(await response.arrayBuffer(),{headers}));
+            await cache.put(resolveAsset(file), response);
           } catch { throw Error(file); }
         }
       }));
       const failure=batches.find(r=>r.status==='rejected');
       if(failure)throw failure.reason;
-      // Use Perch Studio’s update policy. Activate after all old clients close.
+      // Keep the current release active until all its windows have closed.
     } catch (error) {
       await caches.delete(cacheName);
       const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
@@ -168,32 +172,67 @@ self.addEventListener('activate', event => {
   })());
 });
 
-self.addEventListener('message', event => {
-  if (!['CJ_OFFLINE_CHECK', 'CJ_OFFLINE_REPAIR'].includes(event.data?.type) || !event.ports[0]) return;
-  event.waitUntil((async () => {
-    let complete = false;
+// CHECK never downloads files or creates a cache. A failed read is a storage
+// issue, not proof that replacing an otherwise healthy entry is necessary.
+async function inspect(repair) {
+  const report = {type: 'CJ_OFFLINE_CHECK', revision, complete: false, total: files.length,
+    checked: 0, repaired: 0, problems: [], storageError: ''};
+  let cache;
+  try {
+    if (repair || await caches.has(cacheName)) cache = await caches.open(cacheName);
+  } catch (error) {
+    report.storageError = error?.name || 'CacheError';
+  }
+  if (!cache) {
+    report.problems = files.slice();
+    return report;
+  }
+  for (const file of files) {
+    const address = resolveAsset(file);
     try {
-      if (event.data.type === 'CJ_OFFLINE_REPAIR') {
-        const cache = await caches.open(cacheName);
-        for (const file of Object.keys(assets)) {
-          const address = resolveAsset(file);
-          const old = await cache.match(address);
-          if(old) { try { await verifyResponse(file,old); continue; } catch {} }
-          const response = await readOfflineAsset(file);
-          await cache.put(address, response);
+      const stored = await cache.match(address);
+      if (stored && await checkedResponse(file, stored).catch(() => null)) {
+        report.checked++;
+        continue;
+      }
+      if (repair) {
+        // Reject redirected, missing or wrong-release bytes before any write.
+        const replacement = await readOfflineAsset(file).catch(() => null);
+        if (replacement) {
+          await cache.put(address, replacement);
+          const saved = await cache.match(address);
+          if (saved && await checkedResponse(file, saved).catch(() => null)) {
+            report.repaired++;
+            report.checked++;
+            continue;
+          }
         }
       }
-      if (await caches.has(cacheName)) {
-        const cache = await caches.open(cacheName);
-        const entries = new Set((await cache.keys()).map(request => request.url));
-        complete = Array.from(knownPaths).every(url => entries.has(url));
-        if (complete) for (const file of Object.keys(assets)) await verifyResponse(file,await cache.match(resolveAsset(file)));
-      }
-    } catch {
-      complete = false;
+    } catch (error) {
+      report.storageError ||= error?.name || 'CacheError';
     }
-    event.ports[0].postMessage({type: 'CJ_OFFLINE_CHECK', revision, complete});
-  })());
+    report.problems.push(file);
+  }
+  report.complete = report.checked === report.total;
+  return report;
+}
+
+// Multiple open windows can all wake on reconnect. Share a pass and allow
+// at most one follow-up repair if a read-only check is already under way.
+let checking, repairing;
+function health(repair) {
+  if (repairing) return repairing;
+  if (repair) {
+    repairing = Promise.resolve(checking).then(() => inspect(true)).finally(() => {repairing = null});
+    return repairing;
+  }
+  checking ||= inspect(false).finally(() => {checking = null});
+  return checking;
+}
+
+self.addEventListener('message', event => {
+  if (!['CJ_OFFLINE_CHECK', 'CJ_OFFLINE_REPAIR'].includes(event.data?.type) || !event.ports[0]) return;
+  event.waitUntil(health(event.data.type === 'CJ_OFFLINE_REPAIR').then(report => event.ports[0].postMessage(report)));
 });
 
 self.addEventListener('fetch', event => {
@@ -202,15 +241,18 @@ self.addEventListener('fetch', event => {
   const address = url.origin + url.pathname;
   const key = event.request.mode === 'navigate' && (address === scope || address === homeURL)
     ? homeURL : address;
-  if (!knownPaths.has(key)) return;
+  const file = knownPaths.get(key);
+  if (!file) return;
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);
     const stored = await cache.match(key);
-    if (stored) return stored;
-    // Repair an individually evicted asset while the site is reachable.
-    const file = decodeURIComponent(new URL(key).pathname.slice(new URL(scope).pathname.length));
+    if (stored) {
+      const verified = await checkedResponse(file, stored).catch(() => null);
+      if (verified) return verified;
+    }
+    // Never serve known-bad cached code, even before the next scheduled check.
     const response = await readOfflineAsset(file);
-    await cache.put(key, response.clone());
+    try { await cache.put(key, response.clone()); } catch { /* Online copy is still verified. */ }
     return response;
   })());
 });
