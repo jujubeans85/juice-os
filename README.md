@@ -15,9 +15,17 @@ An always-dark iPad Home Screen for small, trusted HTML apps. Install once, then
 Open [Health & updates](https://jujubeans85.github.io/juice-os/?health=1) or tap the status light at the top of Home. **Check & repair** runs immediately. **Daily** is the default. Choose **Every 6 hours** or **Weekly** for this installation.
 
 - JUICE OS verifies the release files on launch. It checks for a new release when due, on reconnect, or when requested. While open, it checks the schedule every five minutes. A check missed while the app was closed runs when you return. The browser may also check for new service workers during navigation.
-- The dashboard lists the launcher, eight built-in apps, Juice Swapper and Message Desk. A verified result covers file integrity. It cannot confirm a live service, device permission, or every feature. Damage is repaired from matching release files when online. A failed or partial update leaves the active version in place.
+- The dashboard lists the launcher, nine built-in apps, Juice Swapper and Message Desk. A verified result covers file integrity. It cannot confirm a live service, device permission, or every feature. Damage is repaired from matching release files when online. A failed or partial update leaves the active version in place.
 - **Update ready** means the browser has staged a new release. Save edits and close every JUICE OS tab and window. Reopen the usual icon. There is no forced reload. Website links, Apple Shortcuts and third-party servers remain external.
 - Private imports and installed Perch Studio are checked locally against their saved fingerprints. No imported code runs during a check. Health checks do not open your app saves. Use **Manage apps & updates** for a reviewed replacement. The local Folio edition checks imports on the same schedule. Back up and replace its file manually to update the launcher.
+
+### Crate Map
+
+[Open Crate Map](https://jujubeans85.github.io/juice-os/?app=crate-map) from the dock. The public edition includes local covers and searchable tracklists. Tap the star to pin a crate, tap a cover to browse the list or export JSON or CSV. Playback and the music history globe require a connection. Choose Updates to open the owner-only edition.
+
+The map checks for public catalogue changes on launch, return, reconnect and every 30 minutes while visible. Checks only request fixed source paths. Search text and pins stay local. Changed public data must match the revision produced by CRATE_MAP/music_lists.py. Updates go to IndexedDB separately from the shell release. The last verified copy survives unsuccessful updates. Clearing site data can remove pins and updates.
+
+To regenerate the public starter run `node build-crate-map.mjs /path/to/public/JUICE/CRATE_MAP` before the normal build. Only use the canonical public checkout. Never place an owner overlay, a private starter or a private offline export in this repository. The public host cannot request owner data through the private sync channel. The single-file Folio launcher opens the hosted edition.
 
 ### Cans on iPad
 
@@ -29,7 +37,7 @@ Open [Cans → a-Shell health](https://jujubeans85.github.io/juice-os/?app=cans#
 
 ## Included in JUICE OS 1.4
 
-The web edition serves Juice Brush, Play Art Layers, Between Beeps, Juice Scanner, Juice Cans, Extract Juice, Hit the Road Juice and Care Desk from `docs/apps/`. Juice Swapper uses the same editor as the toolbar. The shell caches their static files as one release. Each tool opens only when tapped. Use Home to exit. Save edits before returning home.
+The web edition serves Juice Brush, Play Art Layers, Between Beeps, Juice Scanner, Juice Cans, Crate Map, Extract Juice, Hit the Road Juice and Care Desk from `docs/apps/`. Juice Swapper uses the same editor as the toolbar. The shell caches their static files as one release. Each tool opens only when tapped. Use Home to exit. Save edits before returning home.
 
 - [Play Art Layers](https://jujubeans85.github.io/juice-os/?app=play-art) opens local Play Art 1.5 files offline or a shared piece online. Keep invitation links out of the repository.
 - [Extract Juice](https://jujubeans85.github.io/juice-os/?app=extract) copies the first compatible AAC track from a standard MP4 or MOV to M4A. For other browser-decodable files, select 24-bit WAV. Preview and save before leaving. No video is uploaded or deleted.

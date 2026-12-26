@@ -83,6 +83,13 @@ async function browserTest(){
   app.src='/juice-os/?launch=offline';
   await waitFor('Cold start from cache',()=>shell()!==old&&el('offlabel')?.textContent==='Offline ready');
   if(shell().defaultView.JuiceHealth.state.hours!==6)throw Error('Check interval missing on relaunch');
+  await open('crate-map',()=>inner('grid')?.childElementCount>0);
+  inner('q').value='CJ-001';inner('q').dispatchEvent(new Event('input'));
+  await waitFor('Search offline Crate Map',()=>inner('grid').childElementCount===1);
+  current().querySelector('.cover').click();
+  if(!inner('details').open||inner('code').textContent!=='CJ-001')throw Error('Crate Map lookup failed');
+  inner('back').click();
+  await home();
   await open('play-art',()=>current().querySelector('input') && current().URL.endsWith('/apps/play-art/index.html'));
   await home();
   await open('extract',()=>inner('mode')&&inner('pick'));

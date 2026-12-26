@@ -40,6 +40,14 @@
     "detail": "Review a batch, make a command or build an audio recipe. Commands run separately in a-Shell."
   },
   {
+    "id": "crate-map",
+    "name": "Crate Map",
+    "icon": "crate",
+    "tint": 5,
+    "kind": "suite",
+    "detail": "Find playlists and tracklists offline. Public listings update automatically. Open the private edition for owner-only tracks."
+  },
+  {
     "id": "extract",
     "name": "Extract Juice",
     "icon": "extract",

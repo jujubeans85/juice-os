@@ -1,7 +1,7 @@
 'use strict';
 
 // The revision and SHA-256 digests are generated from the actual release files.
-const revision = 'e3fcc007d6f551ec';
+const revision = 'b5fac970a491d173';
 const assets = {
   "acorn.js": "b0a219e5345e4172cbee60f370ff882dfd3fe6b77f1df82e91bde78b119f7a9c",
   "apps/beeps/index.html": "74fe447227850d4b21922af3c24103f320ab5a44b77b6b366d15679eb03f8d87",
@@ -62,6 +62,11 @@ const assets = {
   "apps/cans/recipe-v3.mjs": "a4b50e08b7dca57abc993a7534219a41437f7e7650d59b69b8a516c15af53b34",
   "apps/cans/styles.css": "98dcf63017b36f85770b147cb34921cecb4d83e217a724348c3a9d53ebee0d4e",
   "apps/care/index.html": "9d249e3f02c2b8e6fa2955e757d5d47756f0d4cc4235988a6612d9d82840949c",
+  "apps/crate-map/core.js": "24072bfb01068fd73712444651bfe20f121d01e6c092abd8cf3e31507c643e1f",
+  "apps/crate-map/index.html": "b2ba6889b3ea8192b3e9b3a0991492458bff4e0cd623323d955f043eaad7ac88",
+  "apps/crate-map/map.css": "1d2ca4e62a3a7790975223bc17638ee1d29d6a670afefc22ea244b4315908467",
+  "apps/crate-map/map.js": "a327c7d38e59600abaa5f7b736fe9c59096576f1e57975d4a0f739e4a9dfe91c",
+  "apps/crate-map/starter.json": "66bca1867fe373b09d24895233bec3e0fcc49d8290c30074756aacd740362185",
   "apps/extract/index.html": "935444dcd1b2629a197f95ca48524eb2d0825f0d9773d34b498cabd1887bcd14",
   "apps/play-art/index.html": "7b282dccb33101eea910c0db7de4367a4420ffedf5aa50cd768d2ca30b770dfa",
   "apps/road/app.js": "d98de0b31786f5863a5779e427da21f61a1ebd0664089da2727aa0315509266a",
@@ -92,23 +97,23 @@ const assets = {
   "guard.js": "f988d31a8030624d86ef4c83c1bd1b32ecfddced7897efead5993a872976aebd",
   "health.js": "19a68dd2b8f5669896dd6a126c986710e6d7378ef82462df8ba9ff8916229fee",
   "home.css": "03311677553a2bf291e3175599c5a60615aa609eb98b1578477d9457ecbdcd65",
-  "home.js": "9bf9a98ba47bde20184625685fca715816314e82df1c8355fc6e86d1ecbbf612",
+  "home.js": "8ce49594e766018519e3e0fce25fbba4d877391eb17e08b6bd87b3c1ae472da3",
   "icon-180.png": "886803196b7ac6ba663c33ce4829f46a48b97f5b1c7f6d4c227073cc03babd74",
   "icon-192.png": "9149e1f8031af98c4540c9fabd7f1f5243f9838a083477a03f9fb84e7e976ec6",
   "icon-512.png": "fbbc4407d6ec745c2cc3c399db312eba7cbfabed29f06e5b77ecc4e3e6949699",
   "icon-store.js": "c5f8e7e96c84353f17b7ca7ee19b3cd01aaeb6809d15e50dd6b397f47760e04f",
-  "icons.js": "9e0602e159956556900e540f9e8717793c904c9a7c224e624849a207d557b3f2",
+  "icons.js": "030e504ec1d4d44ec2e472edfb175353e7a4ad2aae1151199905d29dd019a759",
   "index.html": "ebbd6adbff49f530e0b73b8595e3c29a27f880d18f728b8bda2ea6735a125a39",
   "manifest.webmanifest": "df9047e20b152abb8bb6581c8ff327f5a285845bc3539d73f1613015fcfbcf5e",
   "penguins.js": "498679aae4b0ceb205139f11fbbadedcaa934b4d8471d2d48f18f17c1da496dd",
   "pins.js": "8986420a42b14ff924836820df89a4326c90ca2242c02027263d606159609e36",
   "pulse.webp": "7b4a3b8ea87977ab385f4588e65d69d7843d776b407ce67f9af591711018dc42",
-  "registry.js": "3b680df6345a6bde174d7086d239444a4bba72d2ff3d3ee9f7ce87a616407095",
+  "registry.js": "b9e910c9c4eaea421d9442f9d489fa5bfd2920ffc5d3a685427e95d7ebfed0a9",
   "runner.js": "837aa18ff67deff54dcd5d4fe75232bba8861828e0ccba8b0525c41916399c5c",
   "studio.css": "84764f782e2dde2445419195d9ffd32ecee2c98e0b36f793b3ef4ad5889a9c50",
   "studio.js": "4fc8aaeb4b57056845f268ba073ca8f2146711b235137f50130345393d3e91a8",
   "suite.js": "c2954673f5dd6a38f4bacab02d0de15c5dc116359ca471fc1ca21dfa0012b078",
-  "offline.js": "6f99a260e9ff46295ca05af004e5f722932d6c24074bcf09948c6a94d4fe2c62"
+  "offline.js": "2e3a22c6b00f2cfae1eadee57604f0eddc1aae1e0476561cb0e0c3f48e4a0832"
 };
 const files = Object.keys(assets);
 const scope = self.registration.scope;

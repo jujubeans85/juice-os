@@ -10,7 +10,7 @@ const scripts=html=>[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)
 test('the bundled apps have stable IDs, local entry points and one editor',()=>{
  const apps=registry.filter(a=>['suite','swapper'].includes(a.kind));
  assert.deepEqual(Object.fromEntries(apps.map(a=>[a.id,a.name])),{
-  scan:'Juice Scanner',cans:'Juice Cans',road:'Hit the Road Juice',care:'Care Desk',
+  scan:'Juice Scanner',cans:'Juice Cans','crate-map':'Crate Map',road:'Hit the Road Juice',care:'Care Desk',
   brush:'Juice Brush','play-art':'Play Art Layers',extract:'Extract Juice',beeps:'Between Beeps',swap:'Juice Swapper'
  });
  assert.equal(registry.filter(a=>a.kind==='swapper').length,1);

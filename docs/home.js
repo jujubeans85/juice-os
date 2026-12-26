@@ -139,7 +139,7 @@ function render(){
  }
  const add=$el('button','launch'),plus=$el('span','tile add');plus.innerHTML=glyph('plus');
  add.append(plus,$el('span','','Add app'));add.onclick=addApp;dock.append(add);
- dock.style.setProperty('--cols',String(Math.min(7,apps.length+1)));
+ dock.style.setProperty('--cols',String(Math.min(8,apps.length+1)));
  $('clock').className=config.style;tick();
  const paper=$('canvas'),photo=config.photos.find(p=>p.id===config.paper);
  $('home').classList.toggle('withphoto',!!photo);paper.classList.toggle('photo',!!photo);
