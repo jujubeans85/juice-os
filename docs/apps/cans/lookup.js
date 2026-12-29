@@ -58,7 +58,7 @@
   }
   function local(rows, {youtubeOnly = false} = {}) {
     for (const row of rows) {
-      if (row.url || !row.artist || !row.title) continue;
+      if (row.url || !row.artist || !row.title || recordings.clipped(row)) continue;
       const [key] = keys(row);
       const url = indexes.youtube.get(key) || (!youtubeOnly && indexes.soundcloud.get(key));
       if (url) Object.assign(row, {url, via:'CRATE MAP'});

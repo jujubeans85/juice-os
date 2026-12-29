@@ -395,7 +395,7 @@ dialog::backdrop { background: rgba(18, 13, 23, .62); }
 .lookup-note { font-size: 14px; color: var(--letter); margin-top: 6px; }
 #order-note { border-left: 3px solid var(--rail-gold); padding: 3px 10px; margin: 12px 0 6px; }
 #parse-preview { white-space: pre-line; line-height: 1.6; }
-.source-main small.flagged { color: var(--rail-gold); font-weight: 750; }
+.row-copy small.flagged, .source-main small.flagged { color: var(--rail-gold); font-weight: 750; }
 #lookup-progress { display:block; width:100%; height:6px; margin-top:10px; accent-color:var(--rail-aqua); }
 #lookup-progress[hidden] { display:none; }
 .quick-actions .btn { font-size: 15px; padding-inline: 12px; min-width: min(125px,100%); }
@@ -444,10 +444,11 @@ body, button, select {text-transform:uppercase} input, textarea, code, .clean-li
 <a class="btn quiet" href="#scanner">Back to scanner</a>
 <h1 id="help-title">Scanner help</h1>
 <h2>Scan a playlist</h2><p>Drop screenshots, recording links or track text into the image queue. For multi-column screenshots, crop each column into its own image and add the images in play order.</p>
+<h2>Check the scan</h2><p>Keep the full title and artist in view. Skip sharpening. Scanner retries tight crops with extra space and keeps recognised versions together. Page OCR means the layout was unclear. Tap the image to check the reading order. Open Review tracks to finish any clipped names before matching.</p>
 <h2>Save or check your list</h2><p>Save CSV includes every exported row, even during lookup. Copy tracks puts one artist and title per line on the clipboard. More exports also offers a links-only CSV. If a screenshot shows twice the expected count, tap its name and check Reading order. Compare the preview before tapping Apply text.</p>
-<h2>Auto to Cans</h2><p>Choose the screenshots together. Scanner joins stacked credits using the image layout, nearby screenshots and known tracks. In JUICE OS it sends one direct source per track, using your own links first. It holds unresolved titles separately. Turn off Auto to Cans to stay here and check both platforms. Online searches use the artist and title with YouTube Music via ytm.vrma.dev, SoundCloud, TheAudioDB, MusicBrainz and Wikidata. No photos are sent.</p>
+<h2>Auto to Cans</h2><p>Choose the screenshots together. Scanner joins stacked credits using the image layout, nearby screenshots and known tracks. Both Send and Auto to Cans wait for all images and matching to finish. Check any reading order warnings and retry interrupted searches here. Save CSV stays available while you wait. Cans receives one direct source per track, using your own links first, and keeps unmatched titles for review. Turn off Auto to Cans to stay here and check both platforms. Online searches use the artist and title with YouTube Music via ytm.vrma.dev, SoundCloud, TheAudioDB, MusicBrainz and Wikidata. No photos are sent.</p>
 <h2>Find a recording</h2><p>Online catalogues may have no direct link for a track. Open Review tracks and matches, then tap a track to search YouTube or SoundCloud and paste a recording link. Check the mix before saving. Retry links checks the selected filter.</p>
-<h2>Send links to Juice Cans</h2><p>Choose Current under Generate command to save WAV files in Documents/CRATE/WAV. For External device, run pickFolder in a-Shell, select a writable folder on the drive, then paste the generated command. Copy links copies direct recording URLs in play order. Cans and commands need at least one recording link. Search pages and unconfirmed suggestions stay out of the batch.</p>
+<h2>Send links to Juice Cans</h2><p>Choose Current under Generate command to save WAV files in Documents/CRATE/WAV. For External device, run pickFolder in a-Shell, select a writable folder on the drive, then paste the generated command. Copy links copies direct recording URLs in play order. Cans can also import the full CSV when no recording links were found. Search pages and unconfirmed suggestions stay out of the batch.</p>
 <h2>Use offline</h2><aside id="offline-install" role="status">JUICE OS saves the app and OCR for offline use. Online lookups need a connection.</aside>
 
 </section>
@@ -685,8 +686,21 @@ body, button, select {text-transform:uppercase} input, textarea, code, .clean-li
     return reverse ? {title:fields[0], artist:fields[1]} : {artist:fields[0], title:fields[1]};
   }
 
+  function imageColumns(text,source) {
+    const [header,...lines]=text.split(/\r?\n/u);
+    if(header!=='Artist\tTitle' || !lines.every(line=>!line.trim() || line.split('\t').length===2))return null;
+    return lines.filter(line=>line.trim()).map(line=>{
+      const [artist,title]=line.split('\t').map(tidy);
+      return {...newRow(source,line.trim()),artist,title};
+    });
+  }
+
   function parseTracks(text, options) {
-    const {layout = 'auto', source = '', identifyPair} = options || {};
+    const {layout = 'auto', source = '', identifyPair, image = false} = options || {};
+    if(image && layout==='auto'){
+      const columns=imageColumns(String(text || ''),source);
+      if(columns)return columns;
+    }
     const physical = String(text || '').replace(/^\uFEFF/u, '').replace(/(?:%0d%0a|%0a|%0d)(?=https?:\/\/)/giu, '\n').split(/\r\n?|\n/u);
     const lines = [], originals = [];
     for (let n = 0; n < physical.length; n++) {
@@ -1425,30 +1439,14 @@ window.TrackStarter.push(...[{"artist": "10cc", "title": "I'm Not In Love", "you
     const result=[];
     for(const t of titles) {
       const credit=all.find(v=>v[0]>t[1] && v[0]-t[0]<step*.62);
-      let x=left;
-      if(credit) {
-        // Explicit/video badges are square solid or outlined icons before the credit.
-        const [a,b]=credit, height=b-a+1;
-        while(x<left+step && x<w-height) {
-          let first=x;
-          const occupied=col=>{for(let y=a;y<=b;y++)if(ink(col,y)>95)return true;return false;};
-          while(first<w && !occupied(first))first++;
-          let stop=first;
-          while(stop<w && occupied(stop))stop++;
-          if(stop-first<height*.65 || stop-first>height*1.35)break;
-          let solid=0;
-          for(let y=a;y<=b;y++)for(let k=first;k<stop;k++)if(ink(k,y)>95)solid++;
-          if(solid/((stop-first)*height)<.60)break;
-          x=stop+1;
-        }
-      }
       const complete=credit && credit[1]<h-2;
-      result.push({title:[left,t[0],t[1]],credit:complete?[x,credit[0],credit[1]]:null});
+      result.push({title:[left,t[0],t[1]],credit:complete?[left,credit[0],credit[1]]:null});
     }
-    return result.filter(v=>v.credit).length>=result.length*.8 ? result : null;
+    // An incomplete cover layout gets a second chance in visualRows.
+    return result.every(v=>v.credit) ? result : null;
   }
 
-  async function prepareImage(file) {
+  async function prepareImage(file, pageOnly=false) {
     const url = URL.createObjectURL(file);
     const canvas = document.createElement('canvas');
     try {
@@ -1471,7 +1469,8 @@ window.TrackStarter.push(...[{"artist": "10cc", "title": "I'm Not In Love", "you
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
       const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const rows = playlistLines(pixels) || window.TrackPairs?.visualRows(pixels);
+      const rows = pageOnly ? null : playlistLines(pixels) || window.TrackPairs?.visualRows(pixels);
+      if(rows)window.TrackPairs?.isolateBadges?.(pixels,rows);
       const data = pixels.data;
       let dark = 0, sampleCount = 0;
       for (let i = 0; i < data.length; i += 4 * 113) {
@@ -1499,22 +1498,34 @@ window.TrackStarter.push(...[{"artist": "10cc", "title": "I'm Not In Love", "you
           if(!box){pair.push(null);continue;}
           const [x,a,b]=box, pad=Math.max(5,Math.round((b-a)*.24));
           const y=Math.max(0,a-pad), height=Math.min(canvas.height-y,b+pad+1-y);
-          crop.width=canvas.width-x+16;crop.height=height+12;
+          // Tesseract sometimes reads a short artist as a blank line when
+          // the rest of a wide screen is empty. Trim only empty columns.
+          let right=row.right ?? canvas.width;
+          const gap=row.credit ? Math.floor((row.title[2]+row.credit[1])/2) : a;
+          const bg=data[(gap*canvas.width+Math.max(0,x-1))*4];
+          const hasInk=col=>{
+            for(let y=a;y<=b;y++)if(Math.abs(data[(y*canvas.width+col)*4]-bg)>36)return true;
+            return false;
+          };
+          while(right>x+1 && !hasInk(right-1))right--;
+          const width=Math.min(row.right ?? canvas.width,right+6)-x;
+          const insetX=row.pad || 8, insetY=row.pad || 6;
+          crop.width=width+insetX*2;crop.height=height+insetY*2;
           const c=crop.getContext('2d');
           c.fillStyle='white';c.fillRect(0,0,crop.width,crop.height);
-          c.drawImage(canvas,x,y,canvas.width-x,height,8,6,canvas.width-x,height);
+          c.drawImage(canvas,x,y,width,height,insetX,insetY,width,height);
           pair.push(await encode(crop));
         }
         lines.push(pair);
       }
-      return {lines};
+      return {lines,rows};
     } finally {
       URL.revokeObjectURL(url);
       canvas.width = canvas.height = 1;
     }
   }
 
-  function recognize(file, onProgress) {
+  function recognize(file, onProgress, onLayout) {
     const report = typeof onProgress === 'function' ? onProgress : () => {};
     const task = async () => {
       report(0);
@@ -1531,15 +1542,31 @@ window.TrackStarter.push(...[{"artist": "10cc", "title": "I'm Not In Love", "you
           fail(error.message || String(error));
         }
       });
-      if(input.page)return read(input.page,report);
+      if(input.page){
+        onLayout?.({mode:'page',edges:[]});
+        return read(input.page,report);
+      }
+      const edges=[];
       const text=['Artist\tTitle'];
       for(const [index,[titlePNG,creditPNG]] of input.lines.entries()) {
         const tick=()=>{};
         const title=(await read(titlePNG,tick)).replace(/\s+/gu,' ').trim().replace(/(^| )\|(?= |$)/gu,'$1I');
-        const credit=creditPNG ? (await read(creditPNG,tick)).replace(/\s+/gu,' ').replace(/^.{0,6}Video\s*[•·.«:-]\s*/iu,'').trim() : '';
-        if(title)text.push(credit ? credit+'\t'+title : title);
+        const rawCredit=creditPNG ? (await read(creditPNG,tick)).replace(/\s+/gu,' ').trim() : '';
+        const credit=window.TrackPairs?.cleanCredit?.(rawCredit) ?? rawCredit;
+        if(title || credit){
+          const line=credit+'\t'+title;
+          if(input.rows[index].edge || !title || !credit)edges.push(line.trim());
+          text.push(line);
+        }
         report((index+1)/input.lines.length);
       }
+      if(text.length===1){
+        // Recreate the page only on a total miss, not for every image.
+        input.lines.length=0;
+        onLayout?.({mode:'page',edges:[]});
+        return read((await prepareImage(file,true)).page,report);
+      }
+      onLayout?.({mode:input.rows[0].pad?'padded':'rows',edges});
       return text.join('\n');
     };
     const result = queue.then(task);
@@ -2629,32 +2656,51 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
   let autoPending = false;
   let schedulerReady = false;
   let sendRequested=false;
+  let sent=false;
   const readingImages=()=>state.sources.some(s=>s.phase==='reading'||s.phase==='waiting');
   function armTransfer(){
     sendRequested=parent!==window && state.autoCans!==false;
     state.handedOff=false;
   }
+  function uncheckedRows(rows) {
+    // A complete search with no match is a valid gap. A timeout, partial
+    // response or filtered retry leaves unchecked work for the full batch.
+    const freshAfter=Date.now()-lookupLifetime;
+    return rows.some(row=>!row.youtube && !row.soundcloud && recordings.valid(row) &&
+      platforms.some(p=>!row['_omit_'+p] && !(savedLookup(row,p)?.checkedAt>=freshAfter)));
+  }
+  // The first packet closes Scanner. Both send paths must wait for the whole
+  // queue, including the debounce window, cancelled jobs and delayed retries.
+  function handoffBlock(rows) {
+    if(sent)return 'Opening Cans…';
+    if(readingImages())return 'Reading images…';
+    if(state.lookupPaused)return 'Resume matching first';
+    if(batch || autoPending)return 'Matching tracks…';
+    if(state.sources.some(s=>s.phase==='error'))return 'Review unread images';
+    if(state.sources.some(needsOrderCheck))return 'Check reading order first';
+    if(rows.length>200)return 'Split into batches of 200';
+    if(uncheckedRows(rows))return canLookup()?'Matching incomplete':'Waiting for connection';
+    return '';
+  }
+  function renderHandoff(rows=exportedRows()) {
+    const reason=handoffBlock(rows);
+    const button=$('send-cans');
+    button.disabled=!rows.length || !!reason;
+    button.textContent=reason || (rows.some(r=>r.youtube||r.soundcloud)?'Send to Juice Cans':'Finish in Cans');
+  }
   function deliver(manual=false) {
-    if(parent===window || !tracks().length)return;
-    if(!manual && (state.autoCans===false || !sendRequested || state.lookupPaused || autoPending || batch || readingImages() ||
-        sourceInEditor || trackInEditor || $('copy-dialog').open))return;
-    const packet=recordings.batch(exportedRows());
-    if(!packet.rows.length)return;
-    if(packet.rows.length>200){
-      sendRequested=false;
-      batchMessage('Cans takes up to 200 rows. Save this CSV and split the list before sending.');return;
-    }
-    if(!manual && state.sources.some(s=>s.phase==='error')){
-      batchMessage('One image could not be read. Check it or tap Send to Juice Cans for the rows already read.');return;
-    }
-    if(!manual && !canLookup() && packet.rows.some(r=>!r.url))return;
+    if(parent===window || (!manual && (state.autoCans===false || !sendRequested)))return;
+    if(sourceInEditor || trackInEditor || $('source-dialog').open || $('track-dialog').open || $('copy-dialog').open)return;
+    const rows=exportedRows();
+    if(!rows.length || handoffBlock(rows))return;
+    const packet=recordings.batch(rows);
     // Do not switch tools during a failure or a scan with no usable credits.
-    if(!manual && !packet.links.length && !packet.rows.some(recordings.valid)){
+    if(!manual && !packet.links.length && !rows.some(recordings.valid)){
       $('send-cans').textContent='Finish in Cans';
       batchMessage($('resolve-status').textContent+' Use Finish in Cans to search on this device.');
       return;
     }
-    sendRequested=false;state.handedOff=true;save();
+    sent=true;sendRequested=false;state.handedOff=true;save();renderHandoff();
     parent.postMessage({type:'juice:links',...packet},location.origin);
   }
 
@@ -2736,6 +2782,7 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
     const exact = catalogIndex ? catalogIndex.matchRows(original) : core.applyCatalog(original, starter.concat(state.imported,state.learned));
     const personal = personalIndex ? personalIndex.matchRows(original) : core.applyCatalog(original,state.learned);
     return exact.map((row,i) => {
+      if(recordings.clipped(original[i]))return original[i];
       const result={...row};
       for (const p of platforms) {
         if (!original[i][p] && personal[i][p]) {result[p]=personal[i][p]; result[p+'_origin']='catalog';}
@@ -2756,8 +2803,9 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
     const name=source?.name || '';
     const index=layout==='auto' && getCatalogIndex();
     if (index && source?.kind === 'image') {
+      if(text.startsWith('Artist\tTitle\n'))return core.parseTracks(text,{source:name,image:true});
       const pairs=window.TrackPairs.parse(text,source,state.sources,index);
-      if(pairs)return pairs;
+      return pairs || window.TrackPairs.fallback(text,source,index);
     }
     return index ? index.parseAuto(text,name,source?.rows || []) : core.parseTracks(text,{layout,source:name});
   }
@@ -2769,6 +2817,7 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
       previousByRaw.get(identity).push(row);
     }
     const fresh=readSourceText(source.text,source.layout,source).map(row=>{
+      if(source.scan?.edges?.includes(row.raw))row._edge=true;
       const key=pairKey(row), previous=previousByRaw.get(JSON.stringify([row.raw,key]))?.shift();
       return previous ? {...previous} : {...row,_id:id(),_parsedIdentity:key};
     });
@@ -2808,7 +2857,11 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
     if(source.phase==='waiting') return 'Queued';
     if(source.phase==='reading') return ('Reading image '+(processing.get(source.id) || '')).trim();
     if(source.phase==='error') return 'Could not read · tap to paste text';
-    return needsOrderCheck(source) ? source.rows.length+' rows · check order' : plural(source.rows.length,'track')+' · tap to review';
+    const count=source.rows.length;
+    if(needsOrderCheck(source))return count+' rows · check order';
+    const mode={padded:'padded retry',page:'page OCR',rows:'row scan'}[source.scan?.mode];
+    const checks=source.rows.filter(checkText).length;
+    return [plural(count,'track'),mode,checks?checks+' to check':'tap to review'].filter(Boolean).join(' · ');
   }
   function renderSources() {
     const list=$('source-list'), frag=document.createDocumentFragment();
@@ -2818,7 +2871,7 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
       main.disabled=['waiting','reading'].includes(source.phase);
       const label=element('span'), sub=element('small','',sourceStatus(source));
       sub.dataset.statusFor=source.id;
-      sub.classList.toggle('flagged',needsOrderCheck(source));
+      sub.classList.toggle('flagged',needsOrderCheck(source) || source.rows.some(checkText));
       label.append(element('strong','',source.name),sub);
       main.append(element('span','seq',String(index+1).padStart(2,'0')),label);
       li.append(main);
@@ -2844,8 +2897,11 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
     if(!record || record.key!==pairKey(row))return null;
     return record.engine===2?record:{...record,checkedAt:0,attemptedAt:0,attempts:0};
   }
+  function checkText(row) {
+    return !row.youtube && !row.soundcloud && recordings.clipped(row);
+  }
   function hasReview(row) {
-    return platforms.some(p => !row[p] && !row['_omit_'+p] && savedLookup(row,p)?.candidates?.length);
+    return checkText(row) || platforms.some(p => !row[p] && !row['_omit_'+p] && savedLookup(row,p)?.candidates?.length);
   }
   function inFilter(row,filter) {
     if (filter === 'review') return hasReview(row);
@@ -2873,11 +2929,12 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
     $('review-links').textContent = 'Review '+plural(review,'track');
     const wanted = platforms.includes(filter) ? [filter] : platforms;
     const todo = rows.filter(r=>inFilter(r,filter)).some(r=>wanted.some(p=>!r[p] && !r['_omit_'+p]));
-    const busy=!!batch || (autoPending && !state.lookupPaused);
-    $('resolve-missing').hidden = busy || !todo || (parent!==window && state.autoCans!==false && filter==='all');
+    const busy=!!batch || readingImages() || (autoPending && !state.lookupPaused);
+    renderHandoff();
+    $('resolve-missing').hidden = busy || (!todo && !state.lookupPaused) || (parent!==window && state.autoCans!==false && filter==='all');
     $('match-send').hidden = parent===window || busy || state.autoCans===false || filter!=='all';
-    $('match-send').textContent=state.lookupPaused?'Resume & send':'Match & send';
-    $('resolve-missing').disabled = busy || !todo;
+    $('match-send').textContent=state.lookupPaused?'Resume & send':!busy && uncheckedRows(rows)?'Retry & send':'Match & send';
+    $('resolve-missing').disabled = busy || (!todo && !state.lookupPaused);
     $('cancel-resolve').hidden = !busy || state.lookupPaused;
     const flagged=state.sources.filter(needsOrderCheck);
     $('order-note').hidden=$('check-order').hidden=!flagged.length;
@@ -2888,7 +2945,8 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
     const paired=rows.filter(r=>r._autoPair).length;
     $('match-hint').hidden=!paired && $('find-missing').hidden;
     $('match-hint').textContent=(paired?plural(paired,'pair')+' joined from separate lines. ':'')+
-      (sendRequested?'Cans opens after lookup. Unmatched titles stay separate.':'Tap an image to check the reading order.');
+      (flagged.length?'Check the reading order before sending to Cans.':
+       sendRequested?'Cans opens after matching. Unmatched titles stay separate.':'Tap an image to check the reading order.');
     $('resolve-hint').textContent = canLookup()
       ? 'Tap a track to search YouTube or SoundCloud and save a link. Automatic checks send the artist and title to online catalogues.'
       : 'Offline catalogue only. Tap a track to edit it or paste a recording link.';
@@ -2907,6 +2965,7 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
         item.id='track-'+row._id;
         const copy=element('span','row-copy'),chips=element('span','badges');
         copy.append(element('strong','',row.title || 'Untitled recording'),element('small','',row.artist || 'Artist unknown'));
+        if(checkText(row))copy.append(element('small','flagged','Check cropped text before matching'));
         platforms.forEach(p=>{
           const review=!row[p] && !row['_omit_'+p] && savedLookup(row,p)?.candidates?.length;
           const b=element('span','badge'+(row[p]?' on':review?' pending':''),(p==='youtube'?'YT':'SC')+(review?' ?':''));
@@ -2963,8 +3022,7 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
     const missing=rows.filter(row=>platforms.every(p=>!core.cleanUrl(row[p],p))).length;
     $('save-links-csv').disabled=$('copy-tracks').disabled=!rows.length;
     $('generate-command').disabled=$('copy-links-txt').disabled=!links.length;
-    $('send-cans').disabled=!rows.length || (!links.length && (readingImages() || !!batch || autoPending));
-    $('send-cans').textContent=links.length?'Send to Juice Cans':'Finish in Cans';
+    renderHandoff(rows);
     $('links-summary').textContent=plural(links.length,'clean link')+' · '+plural(missing,'track')+' without a link';
     if(overlap) $('links-summary').textContent+=' · '+plural(overlap,'overlap')+' skipped';
     if(links.length>200) $('links-summary').textContent+=' · Send to Juice Cans in batches of 200.';
@@ -3008,12 +3066,12 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
   }
   function render() {renderSources();renderTracks();renderExport();renderCatalog();$('new-scan').disabled=!state.sources.length;}
   function makeSource(name) { return {id:id(),name,layout:'auto',text:'',rows:[],phase:'ready'}; }
-  async function recognize(file,progress) {
+  async function recognize(file,progress,onLayout) {
     let localError;
     if(hasBrowserOCR()) {
       try {
         const fn=window.TrackOCR?.recognize || window.TrackLocalOCR;
-        return await fn(file,progress);
+        return await fn(file,progress,onLayout);
       } catch(e){localError=e;}
     }
     if(server.ocr) {
@@ -3047,7 +3105,7 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
             processing.set(source.id,formatProgress(progress));
             const sub=document.querySelector('[data-status-for="'+source.id+'"]');
             if(sub)sub.textContent=sourceStatus(source);
-          });
+          },scan=>{source.scan=scan;});
           if(epoch!==scanEpoch || !presentSource(source.id))return;
           if(typeof text!=='string' || !text.trim()) throw new Error('No readable text was found. Try a tighter crop with larger lettering, or paste the track text.');
           source.text=text;source.phase='ready';parsedSource(source);
@@ -3126,9 +3184,9 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
       if(old && s.rows.some(row=>row._edited || row.youtube || row.soundcloud) &&
         !confirm('Rebuild these tracks? Changed lines can lose saved links or edits. Export a CSV first if you need a copy.'))return;
       s.text=text;s.layout=layout;s.phase='ready';s.problem='';parsedSource(s);
+      if(old && !state.lookupPaused)armTransfer();
     }
-    if(!old){s.kind='text';state.sources.push(s);}
-    if(!old){armTransfer();state.lookupPaused=false;}
+    if(!old){s.kind='text';state.sources.push(s);armTransfer();state.lookupPaused=false;}
     scheduleLookup();
     save();render();closeDialog($('source-dialog'));$('source-'+s.id)?.focus();msg(plural(s.rows.length,'track')+' read from '+s.name+'.');
   }
@@ -3220,7 +3278,7 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
   // Coalesce input from multiple images and reconnects. Only one job owns the resolver.
   function scheduleLookup() {
     if (!schedulerReady || state.lookupPaused || !tracks().length) return;
-    autoPending=true;
+    autoPending=true;renderHandoff();
     if (batch || readingImages()) return;
     clearTimeout(autoTimer);
     const wait=canLookup() ? Math.max(0,cooldownUntil-Date.now()) : 0;
@@ -3233,7 +3291,7 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
   function groupRows(wanted,filter,pickOne) {
     const groups=new Map();
     for(const row of tracks()) {
-      if(!row.title || (pickOne && (row.youtube || row.soundcloud || !recordings.valid(row)))) continue;
+      if(recordings.clipped(row) || !row.title || (pickOne && (row.youtube || row.soundcloud || !recordings.valid(row)))) continue;
       const identity=pairKey(row);
       for(const p of wanted) {
         const key=JSON.stringify([identity,p]);
@@ -3277,7 +3335,7 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
     return added;
   }
   async function resolveMissing(automatic=false) {
-    if(batch) return;
+    if(batch || readingImages()) return;
     if(!automatic) {
       state.lookupPaused=false;
       autoPending=false;clearTimeout(autoTimer);save();
@@ -3288,7 +3346,8 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
     if(!groups.length) {
       if(tracks().length) {
         const missing=tracks().filter(r=>!r.youtube&&!r.soundcloud).length;
-        batchMessage(missing && pickOne ? 'Check missing artist or title fields.' : 'Catalogue checked. No outstanding links in this view.');
+        batchMessage(tracks().some(checkText) ? 'Review cropped tracks before matching.' :
+          missing && pickOne ? 'Check missing artist or title fields.' : 'Catalogue checked. No outstanding links in this view.');
         renderTracks();renderExport();deliver();
       }
       return;
@@ -3348,7 +3407,6 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
           if(cooldownUntil>Date.now()){limited=true;break;}
           // A successful empty response is a real check. Only stop on sustained unavailability.
           if(consecutiveErrors>=3) {
-            autoPending=false;
             paused='Online catalogues unavailable. Lookup paused after three failed checks. Resume when ready.';
             break;
           }
@@ -3363,12 +3421,16 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
         }
       }
       if(job.epoch===scanEpoch) {
-        if(paused && !autoPending)sendRequested=false;
+        if(paused && !autoPending && !job.control.signal.aborted){
+          sendRequested=false;state.lookupPaused=true;
+        }
         const reviewCount=tracks().filter(hasReview).length;
         const stopped=state.lookupPaused, offline=!canLookup();
-        const report=[stopped?'Lookup stopped.':paused || (offline?'Offline catalogue checked.':'Lookup finished.'),
+        const incomplete=uncheckedRows(exportedRows());
+        const report=[paused || (stopped?'Lookup stopped.':offline?'Offline catalogue checked.':
+          incomplete?'Some checks are incomplete. Retry before sending to Cans.':'Lookup finished.'),
           plural(added,'exact link')+' added.',plural(reviewCount,'track')+' to review.'];
-        if(!stopped && !paused && !offline && !reviewCount && !core.sourceLinks(tracks()).length)
+        if(!stopped && !paused && !offline && !incomplete && !reviewCount && !core.sourceLinks(tracks()).length)
           report.push('No direct links found. Check the reading order or search a track.');
         if(!stopped && offline && hasLookup())report.push('Online lookup resumes when connected.');
         if(!stopped && !offline && !paused && failures)report.push(plural(failures,'lookup')+' failed. Retry to check again.');
@@ -3376,7 +3438,9 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
         batchMessage(report.join(' '));save();
       }
     } catch(e) {
-      if(job.epoch===scanEpoch){sendRequested=false;batchMessage(e.message || 'Lookup interrupted. Resume when ready.');}
+      if(job.epoch===scanEpoch && !autoPending && !job.control.signal.aborted){
+        sendRequested=false;state.lookupPaused=true;save();batchMessage(e.message || 'Lookup interrupted. Resume when ready.');
+      }
     } finally {
       if(batch===job) {
         batch=null;renderTracks();renderExport();
@@ -3449,7 +3513,9 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
     $('artist').value=row.artist || ''; $('title').value=row.title || ''; $('title').setCustomValidity('');
     $('raw-evidence').textContent=row.raw ? 'OCR / '+row.raw : '';
     $('raw-evidence').hidden=!row.raw;
-    $('track-msg').textContent='Open a candidate to listen. Choose Use link, then Save track to confirm it.';
+    $('track-msg').textContent=checkText(row)
+      ? 'Check the artist and full version against the original. Complete any missing text and save to resume matching.'
+      : 'Open a candidate to listen. Choose Use link, then Save track to confirm it.';
     for(const p of platforms){
       const ui=linksUI[p],url=core.cleanUrl(row[p],p);
       ui.userTouched=false;ui.chosen=null;ui.input.value=url;ui.input.setCustomValidity('');
@@ -3535,7 +3601,7 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
     const index=source.rows.findIndex(r=>r._id===row._id);
     if(index<0)return;
     source.rows[index]=edited;
-    if(changed)scheduleLookup();
+    if(changed || (checkText(row) && !checkText(edited)))scheduleLookup();
     rematchAll();save();render();closeDialog($('track-dialog'));$('track-'+row._id)?.focus();msg('Track saved.');
   }
   function download(content, name) {
@@ -3619,6 +3685,7 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
       save();renderTracks();
     });
     $('match-send').addEventListener('click',()=>{
+      if(batch || autoPending || readingImages())return;
       state.lookupPaused=false;
       $('row-filter').value='all';
       armTransfer();save();resolveMissing(false);

@@ -191,6 +191,7 @@ async function browserTest(){
   check(copied.replace(/^\uFEFF/, '')===csv,'CSV Copy differs from Download');
   inner('cancel-resolve').click();
   await waitFor('Stop releases pending lookup',()=>!inner('resolve-missing').hidden&&storage().lookupPaused);
+  check(inner('send-cans').disabled,'Stop allowed an incomplete handoff');
   check(!inner('check-order').hidden,'missed split lines');
   inner('check-order').click();
   check(inner('source-caption').textContent.startsWith('1.jpeg'),'wrong image flagged');
@@ -204,6 +205,7 @@ async function browserTest(){
   inner('resolve-missing').click();
   await waitFor('Catalogue outage pauses',()=>inner('resolve-status').textContent.includes('three failed checks'));
   check(calls===3 && !inner('resolve-missing').hidden,'outage did not release batch');
+  check(storage().lookupPaused && inner('send-cans').disabled,'unavailable catalogue treated as complete');
   let retries=0;
   scan.TrackPortableLookup=async fields=>{
     retries++;
@@ -230,7 +232,7 @@ async function browserTest(){
     const n=16*i+j+1;
     return i%2?'Song '+n+'\nGroup '+n:'Group '+n+'\tSong '+n;
   }).join('\n'));
-  let read=0,searches=0;
+  let read=0,searches=0,releaseFourth;
   scan.TrackOCR.recognize=async file=>{
     await new Promise(ok=>setTimeout(ok,35));
     return mixed[read++];
@@ -238,6 +240,7 @@ async function browserTest(){
   scan.TrackPortableLookup=async fields=>{
     check(read===4,'lookup ran before the last image');
     searches++;
+    if(searches===4)await new Promise(res=>{releaseFourth=res});
     const n=Number(fields.title.slice(5));
     const isYT=fields.platform==='youtube';
     const url=isYT?'https://youtu.be/'+String(n).padStart(11,'0'):'https://soundcloud.com/band/song-'+n;
@@ -252,6 +255,12 @@ async function browserTest(){
   inner('image-input').dispatchEvent(new scan.Event('change'));
   check(storage().sources.length===4 && storage().autoCans,'second selection or automatic mode missing');
   await waitFor('All four new images read',()=>read===4);
+  await waitFor('Three links while matching is in flight',()=>releaseFourth && inner('clean-links').childElementCount===3);
+  check(inner('send-cans').disabled && !inner('save-links-csv').disabled,'premature send or locked CSV');
+  // Simulate a stale event even if the disabled button cannot receive a tap.
+  inner('send-cans').dispatchEvent(new scan.Event('click'));
+  check(!storage().handedOff,'partial packet sent before lookup finished');
+  releaseFourth();
   await waitFor('64 pairs auto-sent with one unresolved title',()=>inner('scan-count')?.textContent.includes('63 of 64'),25);
   const autoURLs=inner('source-url').value.split('\n');
   const autoRows=storage().sources.flatMap(s=>s.rows);

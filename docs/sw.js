@@ -1,7 +1,7 @@
 'use strict';
 
 // The revision and SHA-256 digests are generated from the actual release files.
-const revision = 'b5fac970a491d173';
+const revision = '5ebd283d8e3b8736';
 const assets = {
   "acorn.js": "b0a219e5345e4172cbee60f370ff882dfd3fe6b77f1df82e91bde78b119f7a9c",
   "apps/beeps/index.html": "74fe447227850d4b21922af3c24103f320ab5a44b77b6b366d15679eb03f8d87",
@@ -54,7 +54,7 @@ const assets = {
   "apps/cans/identity/icon.svg": "62b4ae899d230f1f2b190d27205a587c9a2a7d87e252baab68c2e54df780fea4",
   "apps/cans/identity/identity.css": "1be7c1a537045e47886919e36c4dfee5f2666e07ba0aa8b78a0279bd75498f43",
   "apps/cans/index.html": "24f3e062ecfa13167936cf8fc8726825f9ac4e074fb4e8aaf1af7d23c7a2af0d",
-  "apps/cans/lookup.js": "cc7660716f0bf55be71c658f8d5d2f14dcd07cf6c379e73111286e0c037edd48",
+  "apps/cans/lookup.js": "e80ef2d936e88f998d0571902c0fc672c1dad2318347afc339094c86a0294272",
   "apps/cans/main.js": "f47cdfe57456190fda326099301d4357d4db60960585916bf3128167ec4815b5",
   "apps/cans/prompt-v3.1.js": "7ff81e5932799c1f3db46601fef287c3f867ded2eee3f7880e9f4082896781a6",
   "apps/cans/prompt-v3.css": "1d7a5dbcef56f956044a050d0f2f0336b6917269533a3051537fbb56918de51e",
@@ -80,9 +80,9 @@ const assets = {
   "apps/scan/apple-touch-icon.png": "899541cf9e900c43080e57022a48a173812a81c02b11d9b583e54f68831b452f",
   "apps/scan/catalogue.js": "5296fc3682a0c5cfef6485873ade9577717849a14c6a68b1637cc69ca1476288",
   "apps/scan/icon-192.png": "cb98355c3916cadfcef99960ae317f45f31a26bfa472706cf96a1c473d6a77b5",
-  "apps/scan/index.html": "66e211c64cdbeefeb9bd3f2d9cd635ef9dcb701961de071e8e27639c9de7f48f",
-  "apps/scan/pairing.js": "7dee8b848499454d68f134276704a17dc0781e9fac64b7fed6ee83c02b64a3ca",
-  "apps/scan/recordings.js": "e4e89933357f1351affaed612242f50afbf0f22c40d32ce6a322d67ad9758267",
+  "apps/scan/index.html": "aa73650326046c0dc37e54c8931203b4df36da631ad98cf5aa930b73496077b9",
+  "apps/scan/pairing.js": "19e0b81a6a727a0f97f8d98bde56a9ac5be3d1e81154fadbfa2a6f367948e710",
+  "apps/scan/recordings.js": "029dc0dd6b6ccf52a418cbc56ca879f0d5ae5c80522a44a34537bb1197876e22",
   "bundle.js": "1eb7e78ef3b7fa8ecb2fa1852710f4ec3b87080aa2185f99b95416026b4623d9",
   "desk.css": "3a5f151f98ba745b64d1f3a56035a201ccb2f0e30629b0531037338fbc64fbab",
   "desk.js": "b11f41aacebec17d65013204b626cce05f6893861ba049e4f40c077abb12b03e",
@@ -113,7 +113,7 @@ const assets = {
   "studio.css": "84764f782e2dde2445419195d9ffd32ecee2c98e0b36f793b3ef4ad5889a9c50",
   "studio.js": "4fc8aaeb4b57056845f268ba073ca8f2146711b235137f50130345393d3e91a8",
   "suite.js": "c2954673f5dd6a38f4bacab02d0de15c5dc116359ca471fc1ca21dfa0012b078",
-  "offline.js": "2e3a22c6b00f2cfae1eadee57604f0eddc1aae1e0476561cb0e0c3f48e4a0832"
+  "offline.js": "c9182e695d4a15629bda968ac43aab6fcc48222c7f4743010583abf0f9def806"
 };
 const files = Object.keys(assets);
 const scope = self.registration.scope;

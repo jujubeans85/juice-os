@@ -9,7 +9,9 @@
   const invalid=/^(?:unknown(?: artist)?|artist unknown|various artists|n a|untitled)$/;
   const same=(a,b)=>!!label(a) && label(a)===label(b);
   const media=/\b(?:https?:\/\/|www\.)/iu;
-  const valid=r=>!!fold(r.artist) && !!fold(r.title) && !invalid.test(fold(r.artist)) &&
+  const clipped=row=>!!(row?._edge && !row._edited) ||
+    [row?.artist,row?.title].some(value=>/(?:\.{3}|…)\s*$/u.test(value || ''));
+  const valid=r=>!clipped(r) && !!fold(r.artist) && !!fold(r.title) && !invalid.test(fold(r.artist)) &&
     !media.test(r.artist+' '+r.title) && r.artist.length<=350 && r.title.length<=350;
   let nextSearch=0;
   async function pace(signal){
@@ -104,5 +106,5 @@
     }
     return {links:[...links],rows:list};
   }
-  root.TrackRecordings={songs,sound,songCandidates,soundResult,indexArtists,batch,direction,valid};
+  root.TrackRecordings={songs,sound,songCandidates,soundResult,indexArtists,batch,direction,valid,clipped};
 })(globalThis);
