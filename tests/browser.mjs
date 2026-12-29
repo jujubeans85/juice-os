@@ -51,6 +51,12 @@ async function browserTest(){
   const openCans=[...el('panel').querySelectorAll('button')].find(x=>x.textContent.includes('a-Shell health'));
   openCans.click();
   await waitFor('Open Cans health',()=>inner('health')?.open&&inner('health-due')?.textContent.includes('due'));
+  const originalCans=current();
+  el('appUpdate').click();
+  await waitFor('Check GitHub Pages updates inside Cans',()=>el('title').textContent==='Update JUICE OS' &&
+    el('health-check') && !el('health-check').disabled);
+  el('dismiss').click();
+  if(current()!==originalCans || !inner('health')?.open)throw Error('Updater interrupted a running Cans session');
   const tools=current().defaultView.CansHealth;
   if(!tools.command('update').includes('UPDATE')||tools.command('check').includes('urlopen'))throw Error('Unexpected Cans maintenance commands');
   inner('health-done').click();
@@ -273,9 +279,30 @@ async function browserTest(){
   const reopened=current().defaultView;
   reopened.confirm=()=>true;
   inner('new-scan').click();
+  // The actual portable resolver sees a down YouTube Music service and a
+  // matching SoundCloud widget. No traffic leaves this browser test.
+  const called=[];
+  reopened.fetch=async url=>{
+    const host=new URL(url).hostname;
+    called.push(host);
+    if(host==='ytm.vrma.dev')return new reopened.Response(null,{status:500});
+    if(host!=='soundcloud.com')throw Error('Unexpected secondary request');
+    return reopened.Response.json({provider_name:'SoundCloud',type:'rich',title:'Moon by Silts',author_name:'Silts',
+      html:'<iframe src="https://w.soundcloud.com/player/?url=https%3A%2F%2Fapi.soundcloud.com%2Ftracks%2F123&foo"></iframe>'});
+  };
+  inner('paste-text').click();
+  inner('source-text').value='Artist: Silts\nTrack: Moon';
+  inner('source-form').requestSubmit();
+  await waitFor('Two lines and HTTP 500 to verified SoundCloud handoff',()=>inner('source-url')?.value==='https://soundcloud.com/silts/moon');
+  check(called.join(',')==='ytm.vrma.dev,soundcloud.com','incorrect fallback route');
+  await home();
+  await open('scan',()=>inner('track-count')?.textContent==='01');
+  const manual=current().defaultView;
+  manual.confirm=()=>true;
+  inner('new-scan').click();
   inner('auto-cans').checked=false;
-  inner('auto-cans').dispatchEvent(new reopened.Event('change'));
-  reopened.TrackPortableLookup=async()=>reopened.Response.json({status:'ok',candidates:[]});
+  inner('auto-cans').dispatchEvent(new manual.Event('change'));
+  manual.TrackPortableLookup=async()=>manual.Response.json({status:'ok',candidates:[]});
   inner('paste-text').click();
   const link='https://www.youtube.com/watch?v=abcdef12345';
   const input=inner('source-text');

@@ -7,9 +7,10 @@
  const hour = 3600000, intervals = [6,24,168];
  const key = 'juice.os.health.1.' + (file ? 'file' : new URL('./',document.baseURI).pathname);
  const label = document.getElementById('offlabel'), button = document.getElementById('offline');
+ const appUpdate = document.getElementById('appUpdate');
  const state = {file,rev,hours:24,checkedAt:0,releaseAt:0,report:null,imports:null,working:false,
   network:'',error:'',waiting:false,installing:false,temporary:false};
- let reg, pending, retryAt=0, followUp=false;
+ let reg, pending, retryAt=0, followUp=false, checkingRelease=false;
  const now = () => Date.now();
  const recent = time => Number.isSafeInteger(time) && time > 0 && time <= now() ? time : 0;
  function restore(){
@@ -59,6 +60,8 @@
   button.setAttribute('aria-label',text+' · Health & updates');
   button.classList.toggle('good',text==='Offline ready'||text==='Local file');
   button.classList.toggle('has-update',state.waiting);
+  appUpdate.classList.toggle('has-update',state.waiting);
+  appUpdate.setAttribute('aria-label',state.waiting?'Update ready · JUICE OS':'Update JUICE OS');
   window.renderJuiceHealth?.(state);
  }
  function ask(worker,repair){
@@ -100,7 +103,7 @@
    ? found : await sw.register('./sw.js',{scope:'./',updateViaCache:'none'});
   reg.addEventListener('updatefound',watch);watch();
  }
- async function web(force){
+ async function web(checkRelease){
   if(!sw||!window.isSecureContext){
    state.error='This viewer cannot manage offline files. Open the web edition in Safari.';return;
   }
@@ -109,9 +112,8 @@
    else state.network='Could not contact the update service.';
   }
   const online=navigator.onLine!==false;
-  const dueRelease=!recent(state.releaseAt)||now()-state.releaseAt>=state.hours*hour;
   if(!online)state.network='Offline. Updates will be checked on reconnect.';
-  if(online && reg && (force||dueRelease) && !reg.installing && !reg.waiting){
+  if(online && reg && checkRelease && !reg.installing && !reg.waiting){
    try{
     await reg.update();
     if(!state.error){state.releaseAt=now();save()}
@@ -139,12 +141,12 @@
     ? 'Storage is full. Back up and free space before checking again.'
     : 'Could not read or save offline files. Check device storage.';
  }
- async function runPass(force){
+ async function runPass(checkRelease){
   state.working=true;state.error='';state.network='';retryAt=0;paint();
   try{
    const local=Promise.resolve().then(()=>window.checkJuiceImports?.())
     .catch(()=>({unavailable:true,issues:[]}));
-   await Promise.all([local.then(value=>state.imports=value),file?null:web(force)]);
+   await Promise.all([local.then(value=>state.imports=value),file?null:web(checkRelease)]);
    if(file&&!state.imports?.unavailable)state.checkedAt=now();
   }catch{state.error='The check stopped early. Your saved work is unchanged.'}
   finally{
@@ -155,9 +157,14 @@
   return state;
  }
  function run(force=false,refresh=false){
-  if(pending)return pending;
+  // A tap during a local-only startup pass still needs a release check.
+  if(pending){
+   if(force && !file && !checkingRelease && navigator.onLine!==false)return pending.then(()=>run(true));
+   return pending;
+  }
   if(!force&&!refresh && (document.hidden || now()<(retryAt||due())))return Promise.resolve(state);
-  pending=runPass(force).finally(()=>{
+  checkingRelease=force||!recent(state.releaseAt)||now()-state.releaseAt>=state.hours*hour;
+  pending=runPass(checkingRelease).finally(()=>{
    pending=null;
    if(followUp){followUp=false;run(false,true)}
   });

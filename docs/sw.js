@@ -1,7 +1,7 @@
 'use strict';
 
 // The revision and SHA-256 digests are generated from the actual release files.
-const revision = '5ebd283d8e3b8736';
+const revision = 'e499e61822b582e3';
 const assets = {
   "acorn.js": "b0a219e5345e4172cbee60f370ff882dfd3fe6b77f1df82e91bde78b119f7a9c",
   "apps/beeps/index.html": "74fe447227850d4b21922af3c24103f320ab5a44b77b6b366d15679eb03f8d87",
@@ -54,7 +54,7 @@ const assets = {
   "apps/cans/identity/icon.svg": "62b4ae899d230f1f2b190d27205a587c9a2a7d87e252baab68c2e54df780fea4",
   "apps/cans/identity/identity.css": "1be7c1a537045e47886919e36c4dfee5f2666e07ba0aa8b78a0279bd75498f43",
   "apps/cans/index.html": "24f3e062ecfa13167936cf8fc8726825f9ac4e074fb4e8aaf1af7d23c7a2af0d",
-  "apps/cans/lookup.js": "e80ef2d936e88f998d0571902c0fc672c1dad2318347afc339094c86a0294272",
+  "apps/cans/lookup.js": "464e3d5bdcec1ccff30c92a8b3e2254007a463700ed1cbddb2ad27e42ca4742c",
   "apps/cans/main.js": "f47cdfe57456190fda326099301d4357d4db60960585916bf3128167ec4815b5",
   "apps/cans/prompt-v3.1.js": "7ff81e5932799c1f3db46601fef287c3f867ded2eee3f7880e9f4082896781a6",
   "apps/cans/prompt-v3.css": "1d7a5dbcef56f956044a050d0f2f0336b6917269533a3051537fbb56918de51e",
@@ -80,8 +80,8 @@ const assets = {
   "apps/scan/apple-touch-icon.png": "899541cf9e900c43080e57022a48a173812a81c02b11d9b583e54f68831b452f",
   "apps/scan/catalogue.js": "5296fc3682a0c5cfef6485873ade9577717849a14c6a68b1637cc69ca1476288",
   "apps/scan/icon-192.png": "cb98355c3916cadfcef99960ae317f45f31a26bfa472706cf96a1c473d6a77b5",
-  "apps/scan/index.html": "aa73650326046c0dc37e54c8931203b4df36da631ad98cf5aa930b73496077b9",
-  "apps/scan/pairing.js": "19e0b81a6a727a0f97f8d98bde56a9ac5be3d1e81154fadbfa2a6f367948e710",
+  "apps/scan/index.html": "7d7ad69b6765cc3d9e659e5c4dece022e5b1c78ede0d813c303f52e03b6aa994",
+  "apps/scan/pairing.js": "b2f15aea8af5e24b50cf699fbfa5184b8c4cefd69f1af40f766488479664d0b7",
   "apps/scan/recordings.js": "029dc0dd6b6ccf52a418cbc56ca879f0d5ae5c80522a44a34537bb1197876e22",
   "bundle.js": "1eb7e78ef3b7fa8ecb2fa1852710f4ec3b87080aa2185f99b95416026b4623d9",
   "desk.css": "3a5f151f98ba745b64d1f3a56035a201ccb2f0e30629b0531037338fbc64fbab",
@@ -95,15 +95,15 @@ const assets = {
   "fonts/space-grotesk-OFL.txt": "18a4de52385f6b988782639d5d0cc1326e5a8c2de9a7f01d7b20d9aedcc60943",
   "guard.css": "a551e71e614a53859e32d4f0ca7c7d71b2e0a5279f34a3cb3f3e32a255528248",
   "guard.js": "f988d31a8030624d86ef4c83c1bd1b32ecfddced7897efead5993a872976aebd",
-  "health.js": "19a68dd2b8f5669896dd6a126c986710e6d7378ef82462df8ba9ff8916229fee",
-  "home.css": "03311677553a2bf291e3175599c5a60615aa609eb98b1578477d9457ecbdcd65",
-  "home.js": "8ce49594e766018519e3e0fce25fbba4d877391eb17e08b6bd87b3c1ae472da3",
+  "health.js": "2f9126fd5275a700380e43b1efcdd8b13b3e190134e04687f36774a8cc602f5b",
+  "home.css": "23c4e763fc563be186573b8a6d9aa78ed9b765ac20085631c9d42c6f3a25f2b0",
+  "home.js": "b0b27ac38e3dfe9ff705287168df6efce754591eeb4b8562b54f6563cee7999b",
   "icon-180.png": "886803196b7ac6ba663c33ce4829f46a48b97f5b1c7f6d4c227073cc03babd74",
   "icon-192.png": "9149e1f8031af98c4540c9fabd7f1f5243f9838a083477a03f9fb84e7e976ec6",
   "icon-512.png": "fbbc4407d6ec745c2cc3c399db312eba7cbfabed29f06e5b77ecc4e3e6949699",
   "icon-store.js": "c5f8e7e96c84353f17b7ca7ee19b3cd01aaeb6809d15e50dd6b397f47760e04f",
   "icons.js": "030e504ec1d4d44ec2e472edfb175353e7a4ad2aae1151199905d29dd019a759",
-  "index.html": "ebbd6adbff49f530e0b73b8595e3c29a27f880d18f728b8bda2ea6735a125a39",
+  "index.html": "4c6232e8b0af2ca240eb7cddd237ff34402f5830ce9b3029bb0ca02d98b340c7",
   "manifest.webmanifest": "df9047e20b152abb8bb6581c8ff327f5a285845bc3539d73f1613015fcfbcf5e",
   "penguins.js": "498679aae4b0ceb205139f11fbbadedcaa934b4d8471d2d48f18f17c1da496dd",
   "pins.js": "8986420a42b14ff924836820df89a4326c90ca2242c02027263d606159609e36",
@@ -113,7 +113,7 @@ const assets = {
   "studio.css": "84764f782e2dde2445419195d9ffd32ecee2c98e0b36f793b3ef4ad5889a9c50",
   "studio.js": "4fc8aaeb4b57056845f268ba073ca8f2146711b235137f50130345393d3e91a8",
   "suite.js": "c2954673f5dd6a38f4bacab02d0de15c5dc116359ca471fc1ca21dfa0012b078",
-  "offline.js": "c9182e695d4a15629bda968ac43aab6fcc48222c7f4743010583abf0f9def806"
+  "offline.js": "df98d1b63019b540ec11903156278b7206af4101578420052dc6592c65625a34"
 };
 const files = Object.keys(assets);
 const scope = self.registration.scope;
@@ -138,7 +138,7 @@ async function checkedResponse(file, response) {
 async function readOfflineAsset(file) {
   const options = {cache: 'reload', credentials: 'same-origin', redirect: 'error'};
   // A static host may redirect /index.html or inject markup. Keep a byte-exact entry.
-  const asset = file === 'index.html' ? new Response("<!doctype html>\n<html lang=\"en-AU\"><head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' blob: data:; media-src blob: data:; frame-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'\">\n<meta name=\"referrer\" content=\"no-referrer\">\n<meta name=\"theme-color\" content=\"#06060e\">\n<meta name=\"color-scheme\" content=\"only dark\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"JUICE OS\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n<title>JUICE OS</title>\n<link rel=\"manifest\" href=\"manifest.webmanifest\">\n<link rel=\"apple-touch-icon\" href=\"icon-180.png\">\n<link rel=\"icon\" href=\"icon-192.png\">\n<link rel=\"stylesheet\" href=\"home.css\">\n<link rel=\"stylesheet\" href=\"desk.css\">\n<link rel=\"stylesheet\" href=\"studio.css\">\n<link rel=\"stylesheet\" href=\"guard.css\">\n</head><body>\n<main id=\"home\">\n<div id=\"canvas\" aria-hidden=\"true\"></div>\n<header id=\"top\">\n<h1><svg viewBox=\"0 0 48 38\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M2 25 12 3h7L9 25zm11 0L23 3h7L20 25zm11 0L34 3h11l-9.4 21C31 34 24 36 14 36H1l3.3-7H17q5.2 0 7-4Z\"/></svg>JUICE<span>OS</span></h1>\n<div class=\"tools\">\n<button id=\"offline\" class=\"glass\" aria-label=\"Offline status and installation\"><i></i><span id=\"offlabel\">Checking offline</span></button>\n<button id=\"iconStudio\" class=\"glass\" aria-label=\"Juice Swapper\"><span data-icon=\"studio\"></span><b>Juice Swapper</b></button>\n<button id=\"library\" class=\"glass round\" aria-label=\"Manage apps\" data-icon=\"grid\"></button>\n<button id=\"wall\" class=\"glass round\" aria-label=\"Wallpaper and type\" data-icon=\"photo\"></button>\n<button id=\"settings\" class=\"glass round\" aria-label=\"Settings\" data-icon=\"settings\"></button>\n</div></header>\n<div class=\"mid\"><div id=\"clock\"><div id=\"digits\"><span id=\"hours\"></span><span id=\"dots\"><i></i><i></i></span><span id=\"minutes\"></span><small id=\"period\"></small></div>\n<div id=\"date\"></div></div></div>\n<section id=\"dock\" class=\"glass\" aria-label=\"Apps\"></section>\n<noscript>Open JUICE OS in Safari with JavaScript enabled.</noscript>\n</main>\n<div id=\"work\" hidden><header id=\"chrome\"><button id=\"closeApp\" class=\"ctl\" aria-label=\"Return home\"><span data-icon=\"home\"></span>Home</button><strong id=\"appTitle\"></strong><button id=\"more\" aria-label=\"App details\" data-icon=\"more\" class=\"round ctl\"></button></header><div id=\"surface\"></div></div>\n<dialog id=\"modal\" aria-labelledby=\"title\"><header><button id=\"previous\" class=\"ctl round\" data-icon=\"back\" aria-label=\"Back\"></button><h2 id=\"title\"></h2><button id=\"dismiss\" class=\"ctl round\" data-icon=\"close\" aria-label=\"Close\"></button></header><div id=\"panel\"></div></dialog>\n<div role=\"status\" id=\"toast\" hidden></div>\n<script src=\"icons.js\"></script>\n<script src=\"runner.js\"></script>\n<script src=\"desk.js\"></script>\n<script src=\"registry.js\"></script>\n<script src=\"acorn.js\"></script>\n<script src=\"guard.js\"></script>\n<script src=\"bundle.js\"></script>\n<script src=\"icon-store.js\"></script>\n<script src=\"penguins.js\"></script>\n<script src=\"pins.js\"></script>\n<script src=\"studio.js\"></script>\n<script src=\"suite.js\"></script>\n<script src=\"health.js\"></script>\n<script src=\"home.js\"></script>\n<script src=\"offline.js\"></script>\n</body></html>\n", {headers:{'Content-Type':'text/html;charset=utf-8'}}) : await fetch(resolveAsset(file), options);
+  const asset = file === 'index.html' ? new Response("<!doctype html>\n<html lang=\"en-AU\"><head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' blob: data:; media-src blob: data:; frame-src 'self' blob:; connect-src 'self' https://raw.githubusercontent.com/jujubeans85/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'\">\n<meta name=\"referrer\" content=\"no-referrer\">\n<meta name=\"theme-color\" content=\"#06060e\">\n<meta name=\"color-scheme\" content=\"only dark\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"JUICE OS\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n<title>JUICE OS</title>\n<link rel=\"manifest\" href=\"manifest.webmanifest\">\n<link rel=\"apple-touch-icon\" href=\"icon-180.png\">\n<link rel=\"icon\" href=\"icon-192.png\">\n<link rel=\"stylesheet\" href=\"home.css\">\n<link rel=\"stylesheet\" href=\"desk.css\">\n<link rel=\"stylesheet\" href=\"studio.css\">\n<link rel=\"stylesheet\" href=\"guard.css\">\n</head><body>\n<main id=\"home\">\n<div id=\"canvas\" aria-hidden=\"true\"></div>\n<header id=\"top\">\n<h1><svg viewBox=\"0 0 48 38\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M2 25 12 3h7L9 25zm11 0L23 3h7L20 25zm11 0L34 3h11l-9.4 21C31 34 24 36 14 36H1l3.3-7H17q5.2 0 7-4Z\"/></svg>JUICE<span>OS</span></h1>\n<div class=\"tools\">\n<button id=\"offline\" class=\"glass\" aria-label=\"Offline status and installation\"><i></i><span id=\"offlabel\">Checking offline</span></button>\n<button id=\"iconStudio\" class=\"glass\" aria-label=\"Juice Swapper\"><span data-icon=\"studio\"></span><b>Juice Swapper</b></button>\n<button id=\"library\" class=\"glass round\" aria-label=\"Manage apps\" data-icon=\"grid\"></button>\n<button id=\"wall\" class=\"glass round\" aria-label=\"Wallpaper and type\" data-icon=\"photo\"></button>\n<button id=\"settings\" class=\"glass round\" aria-label=\"Settings\" data-icon=\"settings\"></button>\n</div></header>\n<div class=\"mid\"><div id=\"clock\"><div id=\"digits\"><span id=\"hours\"></span><span id=\"dots\"><i></i><i></i></span><span id=\"minutes\"></span><small id=\"period\"></small></div>\n<div id=\"date\"></div></div></div>\n<section id=\"dock\" class=\"glass\" aria-label=\"Apps\"></section>\n<noscript>Open JUICE OS in Safari with JavaScript enabled.</noscript>\n</main>\n<div id=\"work\" hidden><header id=\"chrome\">\n<button id=\"closeApp\" class=\"ctl\" aria-label=\"Return home\"><span data-icon=\"home\"></span><span>Home</span></button>\n<strong id=\"appTitle\"></strong>\n<button id=\"appUpdate\" class=\"ctl\" aria-label=\"Update JUICE OS\" aria-haspopup=\"dialog\"><span data-icon=\"update\"></span>Update</button>\n<button id=\"more\" aria-label=\"App details\" data-icon=\"more\" class=\"round ctl\"></button>\n</header><div id=\"surface\"></div></div>\n<dialog id=\"modal\" aria-labelledby=\"title\"><header><button id=\"previous\" class=\"ctl round\" data-icon=\"back\" aria-label=\"Back\"></button><h2 id=\"title\"></h2><button id=\"dismiss\" class=\"ctl round\" data-icon=\"close\" aria-label=\"Close\"></button></header><div id=\"panel\"></div></dialog>\n<div role=\"status\" id=\"toast\" hidden></div>\n<script src=\"icons.js\"></script>\n<script src=\"runner.js\"></script>\n<script src=\"desk.js\"></script>\n<script src=\"registry.js\"></script>\n<script src=\"acorn.js\"></script>\n<script src=\"guard.js\"></script>\n<script src=\"bundle.js\"></script>\n<script src=\"icon-store.js\"></script>\n<script src=\"penguins.js\"></script>\n<script src=\"pins.js\"></script>\n<script src=\"studio.js\"></script>\n<script src=\"suite.js\"></script>\n<script src=\"health.js\"></script>\n<script src=\"home.js\"></script>\n<script src=\"offline.js\"></script>\n</body></html>\n", {headers:{'Content-Type':'text/html;charset=utf-8'}}) : await fetch(resolveAsset(file), options);
   return checkedResponse(file, asset);
 }
 

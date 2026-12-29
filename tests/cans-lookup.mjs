@@ -103,3 +103,17 @@ test('cancel stops the current request, including any fallback. Service outages 
   assert.deepEqual({...result},{total:100,done:100,errors:2});
   assert.equal(calls,3);
 });
+
+test('YouTube 500 switches the remaining audio rows to SoundCloud without retrying the failing host',async()=>{
+  const hosts=[];
+  const m=load([],async url=>{
+    hosts.push(new URL(url).hostname);
+    return new Response(null,{status:url.includes('ytm.vrma.dev')?500:404});
+  });
+  const rows=[pair,{...pair,title:'Second'}].map(r=>({...r}));
+  const state=await m.search(rows);
+  assert.deepEqual(hosts,['ytm.vrma.dev','soundcloud.com','soundcloud.com']);
+  assert.equal(state.done,2);
+  assert.equal(state.errors,1);
+  assert.ok(rows.every(r=>!r.url));
+});

@@ -2,7 +2,7 @@
 <html lang="en-AU"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' blob: data:; media-src blob: data:; frame-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' blob: data:; media-src blob: data:; frame-src 'self' blob:; connect-src 'self' https://raw.githubusercontent.com/jujubeans85/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#06060e">
 <meta name="color-scheme" content="only dark">
@@ -70,7 +70,17 @@ button:disabled{opacity:.47;cursor:default}
 .tile.add svg{width:48%;height:48%;stroke-width:1.55}
 #work{display:flex;background:#09090b;flex-direction:column;height:100vh;height:100dvh}
 #chrome{background:#111115;border-bottom:1px solid #ffffff20;padding:max(9px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 9px max(16px,env(safe-area-inset-left))}
-#chrome strong{font-size:1.28rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.04em}
+#chrome strong{flex:1;min-width:0;text-align:center;font-size:1.28rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.04em}
+#chrome .ctl{flex:none}
+#chrome #appUpdate{color:var(--lime);gap:7px;border-color:#c5ff4259}
+#chrome #appUpdate.has-update{background:var(--lime);color:#0c1004}
+@media(max-width:510px){
+ #chrome{gap:6px;padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))}
+ #chrome #closeApp{width:46px;padding:0}
+ #chrome #closeApp span:last-child,#chrome #appUpdate span{display:none}
+ #chrome #appUpdate{padding-inline:10px;font-size:.9rem}
+ #chrome strong{font-size:1rem}
+}
 #surface{flex:1;min-height:0;overflow:auto;padding-bottom:env(safe-area-inset-bottom)}
 #surface.frame{display:flex;flex-direction:column}
 #modal{width:min(520px,calc(100% - 24px));max-height:88vh;max-height:88dvh;overflow:hidden;color:#faf9ff;background:#15141d;border:1px solid #ffffff30;box-shadow:0 20px 80px #0009;border-radius:28px;padding:0}
@@ -595,7 +605,12 @@ button:disabled{opacity:.47;cursor:default}
 <section id="dock" class="glass" aria-label="Apps"></section>
 <noscript>Open JUICE OS in Safari with JavaScript enabled.</noscript>
 </main>
-<div id="work" hidden><header id="chrome"><button id="closeApp" class="ctl" aria-label="Return home"><span data-icon="home"></span>Home</button><strong id="appTitle"></strong><button id="more" aria-label="App details" data-icon="more" class="round ctl"></button></header><div id="surface"></div></div>
+<div id="work" hidden><header id="chrome">
+<button id="closeApp" class="ctl" aria-label="Return home"><span data-icon="home"></span><span>Home</span></button>
+<strong id="appTitle"></strong>
+<button id="appUpdate" class="ctl" aria-label="Update JUICE OS" aria-haspopup="dialog"><span data-icon="update"></span>Update</button>
+<button id="more" aria-label="App details" data-icon="more" class="round ctl"></button>
+</header><div id="surface"></div></div>
 <dialog id="modal" aria-labelledby="title"><header><button id="previous" class="ctl round" data-icon="back" aria-label="Back"></button><h2 id="title"></h2><button id="dismiss" class="ctl round" data-icon="close" aria-label="Close"></button></header><div id="panel"></div></dialog>
 <div role="status" id="toast" hidden></div>
 <script>(() => {
@@ -9044,7 +9059,7 @@ No — Stop This Shortcut. Never run the chosen shortcut during setup.`;
  'use strict';
  const date=stamp=>stamp ? new Date(stamp).toLocaleString('en-AU',
   {day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}) : 'Pending';
- function open({$el,show,group,action,help,heading,library,notify,built,cans}){
+ function open({$el,show,group,action,help,heading,library,notify,built,cans,app,close,githubUpdate}){
   const service=window.JuiceHealth;
   if(!service)return notify('Health check unavailable. Reopen JUICE OS.');
   const state=service.state;
@@ -9072,9 +9087,10 @@ No — Stop This Shortcut. Never run the chosen shortcut during setup.`;
    if(!box.isConnected){if(window.renderJuiceHealth===paint)window.renderJuiceHealth=null;return}
    const r=s.report?.revision===s.rev?s.report:null;
    const localCheck=s.imports, healthy=r?.complete;
-   title.textContent=s.working?'Checking files…':s.title;
+   title.textContent=s.working?'Checking files…':app && !s.waiting && !s.installing && !s.file && s.network
+    ? (s.offline?'Offline':'Update check unavailable') : s.title;
    note.textContent=s.note;
-   box.dataset.tone=s.waiting?'update':s.working?'working':s.error||localCheck?.unavailable||
+   box.dataset.tone=s.waiting?'update':s.working?'working':s.error||s.network||localCheck?.unavailable||
     localCheck?.issues.length||(!s.file&&!healthy)?'attention':'good';
    const statsText=[];
    if(!s.file&&r?.total)statsText.push(r.checked+' / '+r.total+' files verified');
@@ -9112,6 +9128,21 @@ No — Stop This Shortcut. Never run the chosen shortcut during setup.`;
     for(const issue of localCheck.issues)local.append(line(issue.name,issue.why,'warn'));
    }
   }
+  const folio=$el('a','ctl','Download Folio ZIP');
+  folio.href=state.file?'https://jujubeans85.github.io/juice-os/JUICE-OS-Folio.zip':'./JUICE-OS-Folio.zip';
+  folio.download='JUICE-OS-Folio.zip';folio.rel='noopener noreferrer';folio.target='_blank';
+  if(app){
+   // Never leave the active tool or change a private import to check a release.
+   const update=[box,group(action('Return to app',close),check)];
+   if(state.file)update.push(help('When online, download the latest GitHub Pages release. Back up, extract the ZIP and replace JUICE-OS.html in the same Folio entry.'),folio);
+   else update.push(help('Built-in apps update together from GitHub Pages. You can keep working while JUICE OS verifies the release.'));
+   if(app.file)update.push(heading('Local copy'),help(app.name+' stays on this device. To replace it, save your work and open Home → My apps → ••• → '+(app.kind==='local'?'Update from Files':'Install update')+'.'),local);
+   if(app.file && (app.kind==='html' || app.kind==='local'))update.push(...githubUpdate(app));
+   update.push(list);
+   show('Update JUICE OS',null,...update);
+   window.renderJuiceHealth=paint;paint(state);
+   return service.run(true);
+  }
   items.push(action('Cans · a-Shell health',cans,'','shield'),
    help('Cans checks its packages before each batch. Open Cans to run the weekly check or confirm an update in a-Shell.'),
    heading('Local imports'),local,action('Manage apps & updates',library,'','grid'));
@@ -9124,9 +9155,6 @@ No — Stop This Shortcut. Never run the chosen shortcut during setup.`;
     guide.append(help('On iPad, open in Safari and tap Share → Add to Home Screen. Turn on Open as Web App, then open the icon online and wait for Offline ready.'));
   }else guide.append(help('The suite tiles open the web edition. To update Folio, back up and replace the file in the same entry.'));
   if(navigator.storage?.persist)guide.append(action('Request persistent storage',async()=>notify(await navigator.storage.persist()?'Storage protection granted.':'Storage protection unavailable. Keep a backup.')));
-  const folio=$el('a','ctl','Download Folio ZIP');
-  folio.href=state.file?'https://jujubeans85.github.io/juice-os/JUICE-OS-Folio.zip':'./JUICE-OS-Folio.zip';
-  folio.download='JUICE-OS-Folio.zip';folio.rel='noopener noreferrer';folio.target='_blank';
   guide.append(folio);
   items.push(guide);
   show('Health & updates',null,...items);
@@ -9781,7 +9809,7 @@ function present(rows,back,target){
     }
    });
    close();$('dock').scrollTop=$('dock').scrollHeight;
-   notify(changed.length?'Updated. Existing app data kept.':'Added to this device.')
+   notify(changed.length?(active?'Updated. Return Home and reopen the app. Your data is kept.':'Updated. Existing app data kept.'):'Added to this device.')
   }
   if(changed.length)ask('Install updates?','New files can read the existing saves for '+changed.map(v=>v.match.name).join(', ')+'. The previous code stays available. Back up first if the data format changed.','Install updates',write,()=>present(rows,back,target));
   else await write()
@@ -10005,13 +10033,80 @@ window.checkJuiceImports=async()=>{
  if(((await read('cfg'))?.rev||0)!==stored.rev)throw Error('Catalogue changed');
  return result;
 };
+// A private import has no inherent Git identity. Only check a public source
+// selected for this tile. The app sandbox itself still has no network access.
+function githubUpdate(app){
+ const key='juice.os.public-source.'+app.id;
+ const input=$el('input');
+ input.type='url';input.autocomplete='off';input.autocapitalize='off';input.spellcheck=false;
+ input.placeholder='GitHub link to the HTML or ZIP';
+ input.setAttribute('aria-label','Public GitHub file');
+ try{input.value=localStorage.getItem(key)||''}catch{}
+ const info=help('Use a public HTML or ZIP on the main branch of jujubeans85. Review changes before installing. The file link stays on this device.');
+ info.setAttribute('role','status');
+ const forget=action('Forget link',()=>{
+  input.value='';
+  try{localStorage.removeItem(key)}catch{}
+  forget.hidden=true;
+ });
+ forget.hidden=!input.value;
+ const check=action('Check GitHub file',async()=>{
+  const target=input.value.trim();
+  if(navigator.onLine===false){info.textContent='Offline. Reconnect to check GitHub. Your app is unchanged.';return}
+  const match=/^https:\/\/(?:github\.com\/jujubeans85\/([\w.-]+)\/blob\/main|raw\.githubusercontent\.com\/jujubeans85\/([\w.-]+)\/(?:refs\/heads\/)?main)\/(.{1,1024}\.(?:html?|zip))$/i.exec(target);
+  const invalid='Use a public jujubeans85 link to an HTML or ZIP file on main. Leave out credentials, queries and fragments.';
+  if(!match){info.textContent=invalid;return}
+  let parts;
+  try{parts=[match[1]||match[2],...match[3].split('/').map(decodeURIComponent)]}catch{info.textContent=invalid;return}
+  if(parts.some(v=>!v || /^\.+$/.test(v) || !/^[\p{L}\p{N}_. +()–—-]+$/u.test(v))){info.textContent=invalid;return}
+  const filename=parts.at(-1);
+  const raw='https://raw.githubusercontent.com/jujubeans85/'+parts[0]+'/main/'+parts.slice(1).map(encodeURIComponent).join('/');
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+  check.disabled=input.disabled=forget.disabled=true;
+  info.textContent='Checking '+filename+' on GitHub…';
+  try{
+   const res=await fetch(raw,{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store'});
+   if(!res.ok||!res.body)throw Error('Could not read that public file. Check its branch and path.');
+   const limit=/\.zip$/i.test(filename)?32*1024*1024:cap;
+   const reader=res.body.getReader(),chunks=[];
+   let total=0;
+   for(;;){
+    const {value,done}=await reader.read();
+    if(done)break;
+    if(active!==app || !modal.open || !panel.contains(input)){await reader.cancel();return}
+    if((total+=value.byteLength)>limit){await reader.cancel();throw Error('File too large for this app.')}
+    chunks.push(value);
+   }
+   if(!total)throw Error('The GitHub file is empty.');
+   if(active!==app || !modal.open || !panel.contains(input))return;
+   const file=new File(chunks,filename);
+   if(/\.zip$/i.test(filename)){
+    if((await file.slice(0,2).text())!=='PK')throw Error('Expected a ZIP file.');
+   }else if(!/<(?:!doctype\s+html|html|head|title|body|main|script|div|section)\b/i.test(await file.text())){
+    throw Error('Expected an HTML app.');
+   }
+   if(active!==app || !modal.open || !panel.contains(input))return;
+   try{localStorage.setItem(key,target)}catch{}
+   // Reuse the same non-executing inspection, review, version guard and
+   // rollback as an update selected through Files. No installation on fetch.
+   if(app.kind==='local')await loadPerch(file);
+   else await stage([file],app);
+  }catch(error){
+   info.textContent=(error.name==='AbortError'?'GitHub timed out.':error.message||'GitHub unavailable.')+' Your app is unchanged.';
+  }finally{
+   clearTimeout(timer);check.disabled=input.disabled=forget.disabled=false;
+  }
+ });
+ return [heading('Update from GitHub'),info,input,group(check,forget)];
+}
 function install(){
- window.openJuiceHealth({$el,show,group,action,help,heading,library,notify,built,
+ return window.openJuiceHealth({$el,show,group,action,help,heading,library,notify,built,app:active,close,githubUpdate,
   cans:()=>launchApp(built.find(a=>a.id==='cans'),{health:true})});
 }
 document.querySelectorAll('[data-icon]').forEach(n=>n.innerHTML=glyph(n.dataset.icon));
 $('iconStudio').onclick=protect(()=>openStudio());
 $('library').onclick=library;$('wall').onclick=personalise;$('settings').onclick=settings;$('offline').onclick=install;
+$('appUpdate').onclick=protect(install);
 $('dismiss').onclick=close;$('closeApp').onclick=protect(home);$('more').onclick=()=>details(active);
 modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&active&&!document.querySelector('dialog[open]'))home()});
@@ -10031,7 +10126,7 @@ if(!portable && window.location?.search){
 }
 })();
 </script>
-<script>window.JUICE_REV="5ebd283d8e3b8736";
+<script>window.JUICE_REV="e499e61822b582e3";
 // One scheduler per window. Only timestamps and cadence survive a restart.
 // The worker coalesces overlapping cache scans from different windows.
 (() => {
@@ -10041,9 +10136,10 @@ if(!portable && window.location?.search){
  const hour = 3600000, intervals = [6,24,168];
  const key = 'juice.os.health.1.' + (file ? 'file' : new URL('./',document.baseURI).pathname);
  const label = document.getElementById('offlabel'), button = document.getElementById('offline');
+ const appUpdate = document.getElementById('appUpdate');
  const state = {file,rev,hours:24,checkedAt:0,releaseAt:0,report:null,imports:null,working:false,
   network:'',error:'',waiting:false,installing:false,temporary:false};
- let reg, pending, retryAt=0, followUp=false;
+ let reg, pending, retryAt=0, followUp=false, checkingRelease=false;
  const now = () => Date.now();
  const recent = time => Number.isSafeInteger(time) && time > 0 && time <= now() ? time : 0;
  function restore(){
@@ -10093,6 +10189,8 @@ if(!portable && window.location?.search){
   button.setAttribute('aria-label',text+' · Health & updates');
   button.classList.toggle('good',text==='Offline ready'||text==='Local file');
   button.classList.toggle('has-update',state.waiting);
+  appUpdate.classList.toggle('has-update',state.waiting);
+  appUpdate.setAttribute('aria-label',state.waiting?'Update ready · JUICE OS':'Update JUICE OS');
   window.renderJuiceHealth?.(state);
  }
  function ask(worker,repair){
@@ -10134,7 +10232,7 @@ if(!portable && window.location?.search){
    ? found : await sw.register('./sw.js',{scope:'./',updateViaCache:'none'});
   reg.addEventListener('updatefound',watch);watch();
  }
- async function web(force){
+ async function web(checkRelease){
   if(!sw||!window.isSecureContext){
    state.error='This viewer cannot manage offline files. Open the web edition in Safari.';return;
   }
@@ -10143,9 +10241,8 @@ if(!portable && window.location?.search){
    else state.network='Could not contact the update service.';
   }
   const online=navigator.onLine!==false;
-  const dueRelease=!recent(state.releaseAt)||now()-state.releaseAt>=state.hours*hour;
   if(!online)state.network='Offline. Updates will be checked on reconnect.';
-  if(online && reg && (force||dueRelease) && !reg.installing && !reg.waiting){
+  if(online && reg && checkRelease && !reg.installing && !reg.waiting){
    try{
     await reg.update();
     if(!state.error){state.releaseAt=now();save()}
@@ -10173,12 +10270,12 @@ if(!portable && window.location?.search){
     ? 'Storage is full. Back up and free space before checking again.'
     : 'Could not read or save offline files. Check device storage.';
  }
- async function runPass(force){
+ async function runPass(checkRelease){
   state.working=true;state.error='';state.network='';retryAt=0;paint();
   try{
    const local=Promise.resolve().then(()=>window.checkJuiceImports?.())
     .catch(()=>({unavailable:true,issues:[]}));
-   await Promise.all([local.then(value=>state.imports=value),file?null:web(force)]);
+   await Promise.all([local.then(value=>state.imports=value),file?null:web(checkRelease)]);
    if(file&&!state.imports?.unavailable)state.checkedAt=now();
   }catch{state.error='The check stopped early. Your saved work is unchanged.'}
   finally{
@@ -10189,9 +10286,14 @@ if(!portable && window.location?.search){
   return state;
  }
  function run(force=false,refresh=false){
-  if(pending)return pending;
+  // A tap during a local-only startup pass still needs a release check.
+  if(pending){
+   if(force && !file && !checkingRelease && navigator.onLine!==false)return pending.then(()=>run(true));
+   return pending;
+  }
   if(!force&&!refresh && (document.hidden || now()<(retryAt||due())))return Promise.resolve(state);
-  pending=runPass(force).finally(()=>{
+  checkingRelease=force||!recent(state.releaseAt)||now()-state.releaseAt>=state.hours*hour;
+  pending=runPass(checkingRelease).finally(()=>{
    pending=null;
    if(followUp){followUp=false;run(false,true)}
   });

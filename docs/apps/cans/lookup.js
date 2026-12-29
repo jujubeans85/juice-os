@@ -126,7 +126,7 @@
           } catch (error) {
             check(signal);
             state.errors++;
-            failures[platform] += [401,403,429].includes(error.status) ? 2 : 1;
+            failures[platform] += [401,403,429].includes(error.status) || (platform==='youtube' && error.status>=500) ? 2 : 1;
           }
         }
         if (!result) missed.add(key);

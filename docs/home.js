@@ -644,7 +644,7 @@ function present(rows,back,target){
     }
    });
    close();$('dock').scrollTop=$('dock').scrollHeight;
-   notify(changed.length?'Updated. Existing app data kept.':'Added to this device.')
+   notify(changed.length?(active?'Updated. Return Home and reopen the app. Your data is kept.':'Updated. Existing app data kept.'):'Added to this device.')
   }
   if(changed.length)ask('Install updates?','New files can read the existing saves for '+changed.map(v=>v.match.name).join(', ')+'. The previous code stays available. Back up first if the data format changed.','Install updates',write,()=>present(rows,back,target));
   else await write()
@@ -868,13 +868,80 @@ window.checkJuiceImports=async()=>{
  if(((await read('cfg'))?.rev||0)!==stored.rev)throw Error('Catalogue changed');
  return result;
 };
+// A private import has no inherent Git identity. Only check a public source
+// selected for this tile. The app sandbox itself still has no network access.
+function githubUpdate(app){
+ const key='juice.os.public-source.'+app.id;
+ const input=$el('input');
+ input.type='url';input.autocomplete='off';input.autocapitalize='off';input.spellcheck=false;
+ input.placeholder='GitHub link to the HTML or ZIP';
+ input.setAttribute('aria-label','Public GitHub file');
+ try{input.value=localStorage.getItem(key)||''}catch{}
+ const info=help('Use a public HTML or ZIP on the main branch of jujubeans85. Review changes before installing. The file link stays on this device.');
+ info.setAttribute('role','status');
+ const forget=action('Forget link',()=>{
+  input.value='';
+  try{localStorage.removeItem(key)}catch{}
+  forget.hidden=true;
+ });
+ forget.hidden=!input.value;
+ const check=action('Check GitHub file',async()=>{
+  const target=input.value.trim();
+  if(navigator.onLine===false){info.textContent='Offline. Reconnect to check GitHub. Your app is unchanged.';return}
+  const match=/^https:\/\/(?:github\.com\/jujubeans85\/([\w.-]+)\/blob\/main|raw\.githubusercontent\.com\/jujubeans85\/([\w.-]+)\/(?:refs\/heads\/)?main)\/(.{1,1024}\.(?:html?|zip))$/i.exec(target);
+  const invalid='Use a public jujubeans85 link to an HTML or ZIP file on main. Leave out credentials, queries and fragments.';
+  if(!match){info.textContent=invalid;return}
+  let parts;
+  try{parts=[match[1]||match[2],...match[3].split('/').map(decodeURIComponent)]}catch{info.textContent=invalid;return}
+  if(parts.some(v=>!v || /^\.+$/.test(v) || !/^[\p{L}\p{N}_. +()–—-]+$/u.test(v))){info.textContent=invalid;return}
+  const filename=parts.at(-1);
+  const raw='https://raw.githubusercontent.com/jujubeans85/'+parts[0]+'/main/'+parts.slice(1).map(encodeURIComponent).join('/');
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+  check.disabled=input.disabled=forget.disabled=true;
+  info.textContent='Checking '+filename+' on GitHub…';
+  try{
+   const res=await fetch(raw,{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store'});
+   if(!res.ok||!res.body)throw Error('Could not read that public file. Check its branch and path.');
+   const limit=/\.zip$/i.test(filename)?32*1024*1024:cap;
+   const reader=res.body.getReader(),chunks=[];
+   let total=0;
+   for(;;){
+    const {value,done}=await reader.read();
+    if(done)break;
+    if(active!==app || !modal.open || !panel.contains(input)){await reader.cancel();return}
+    if((total+=value.byteLength)>limit){await reader.cancel();throw Error('File too large for this app.')}
+    chunks.push(value);
+   }
+   if(!total)throw Error('The GitHub file is empty.');
+   if(active!==app || !modal.open || !panel.contains(input))return;
+   const file=new File(chunks,filename);
+   if(/\.zip$/i.test(filename)){
+    if((await file.slice(0,2).text())!=='PK')throw Error('Expected a ZIP file.');
+   }else if(!/<(?:!doctype\s+html|html|head|title|body|main|script|div|section)\b/i.test(await file.text())){
+    throw Error('Expected an HTML app.');
+   }
+   if(active!==app || !modal.open || !panel.contains(input))return;
+   try{localStorage.setItem(key,target)}catch{}
+   // Reuse the same non-executing inspection, review, version guard and
+   // rollback as an update selected through Files. No installation on fetch.
+   if(app.kind==='local')await loadPerch(file);
+   else await stage([file],app);
+  }catch(error){
+   info.textContent=(error.name==='AbortError'?'GitHub timed out.':error.message||'GitHub unavailable.')+' Your app is unchanged.';
+  }finally{
+   clearTimeout(timer);check.disabled=input.disabled=forget.disabled=false;
+  }
+ });
+ return [heading('Update from GitHub'),info,input,group(check,forget)];
+}
 function install(){
- window.openJuiceHealth({$el,show,group,action,help,heading,library,notify,built,
+ return window.openJuiceHealth({$el,show,group,action,help,heading,library,notify,built,app:active,close,githubUpdate,
   cans:()=>launchApp(built.find(a=>a.id==='cans'),{health:true})});
 }
 document.querySelectorAll('[data-icon]').forEach(n=>n.innerHTML=glyph(n.dataset.icon));
 $('iconStudio').onclick=protect(()=>openStudio());
 $('library').onclick=library;$('wall').onclick=personalise;$('settings').onclick=settings;$('offline').onclick=install;
+$('appUpdate').onclick=protect(install);
 $('dismiss').onclick=close;$('closeApp').onclick=protect(home);$('more').onclick=()=>details(active);
 modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&active&&!document.querySelector('dialog[open]'))home()});

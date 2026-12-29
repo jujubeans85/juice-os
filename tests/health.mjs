@@ -51,6 +51,13 @@ test('only schedule and timestamps persist and a relaunch checks local files wit
  two.clock.time+=7*hour;two.callbacks.interval();await tick();assert.equal(two.count('update'),1);
  two.clock.time=epoch-1;two.callbacks.interval();await tick();assert.equal(two.count('update'),2);
 });
+test('Update during a local startup pass forces exactly one release check',async()=>{
+ const first=setup();await first.health.run();
+ const next=setup({storage:first.storage});
+ await Promise.all([next.health.run(true),next.health.run(true)]);
+ assert.equal(next.count('update'),1);
+ assert.equal(next.health.state.title,'Offline ready');
+});
 test('offline launch remains read-only and reconnect checks, repairs and reports connection failures',async()=>{
  const {health,env,count,callbacks,reg,clock}=setup({offline:true});
  await health.run();assert.equal(count('update'),0);assert.equal(count('CJ_OFFLINE_CHECK'),1);

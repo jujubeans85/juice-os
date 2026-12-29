@@ -444,10 +444,10 @@ body, button, select {text-transform:uppercase} input, textarea, code, .clean-li
 <a class="btn quiet" href="#scanner">Back to scanner</a>
 <h1 id="help-title">Scanner help</h1>
 <h2>Scan a playlist</h2><p>Drop screenshots, recording links or track text into the image queue. For multi-column screenshots, crop each column into its own image and add the images in play order.</p>
-<h2>Check the scan</h2><p>Keep the full title and artist in view. Skip sharpening. Scanner retries tight crops with extra space and keeps recognised versions together. Page OCR means the layout was unclear. Tap the image to check the reading order. Open Review tracks to finish any clipped names before matching.</p>
+<h2>Check the scan</h2><p>Use Artist – Title on one line or put the artist and title on separate lines. Scanner checks screenshots and pasted lists for both formats. If the order is unclear, tap the source and choose 1 line or 2 lines under Reading order. Either can put the title first. Check the preview before you apply it. Keep full names in view and skip sharpening. Scanner retries tight crops and flags clipped names for review.</p>
 <h2>Save or check your list</h2><p>Save CSV includes every exported row, even during lookup. Copy tracks puts one artist and title per line on the clipboard. More exports also offers a links-only CSV. If a screenshot shows twice the expected count, tap its name and check Reading order. Compare the preview before tapping Apply text.</p>
 <h2>Auto to Cans</h2><p>Choose the screenshots together. Scanner joins stacked credits using the image layout, nearby screenshots and known tracks. Both Send and Auto to Cans wait for all images and matching to finish. Check any reading order warnings and retry interrupted searches here. Save CSV stays available while you wait. Cans receives one direct source per track, using your own links first, and keeps unmatched titles for review. Turn off Auto to Cans to stay here and check both platforms. Online searches use the artist and title with YouTube Music via ytm.vrma.dev, SoundCloud, TheAudioDB, MusicBrainz and Wikidata. No photos are sent.</p>
-<h2>Find a recording</h2><p>Online catalogues may have no direct link for a track. Open Review tracks and matches, then tap a track to search YouTube or SoundCloud and paste a recording link. Check the mix before saving. Retry links checks the selected filter.</p>
+<h2>Find a recording</h2><p>If YouTube Music is down, Scanner checks SoundCloud immediately and tries alternate YouTube credits for gaps. Unmatched tracks stay in order. If both services are down, retry when connected. Open Review tracks and matches, then tap a track to search YouTube or SoundCloud and paste a recording link. Check the mix before saving. Retry links checks the selected filter.</p>
 <h2>Send links to Juice Cans</h2><p>Choose Current under Generate command to save WAV files in Documents/CRATE/WAV. For External device, run pickFolder in a-Shell, select a writable folder on the drive, then paste the generated command. Copy links copies direct recording URLs in play order. Cans can also import the full CSV when no recording links were found. Search pages and unconfirmed suggestions stay out of the batch.</p>
 <h2>Use offline</h2><aside id="offline-install" role="status">JUICE OS saves the app and OCR for offline use. Online lookups need a connection.</aside>
 
@@ -520,7 +520,7 @@ body, button, select {text-transform:uppercase} input, textarea, code, .clean-li
 <p class="storage" id="storage-info">Scans and saved links stay in this browser. Export a CSV to keep a portable copy.</p>
 </main>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<dialog id="source-dialog" aria-labelledby="source-dialog-title"><form id="source-form"><div class="dialog-head"><div><span class="eyebrow">Image queue</span><h2 id="source-dialog-title">Review text</h2></div><button class="x" type="button" data-close aria-label="Close text editor">×</button></div><div class="dialog-body"><p id="source-caption" class="small"></p><details id="preview-wrap" hidden><summary>View original image</summary><img id="source-preview" alt="Original tracklist for comparison"></details><label for="source-layout">Reading order</label><select id="source-layout"><option value="auto">Automatic</option><option value="artist-title">Artist – title on each line</option><option value="title-artist">Title – artist on each line</option><option value="stacked-artist-title">Artist, then title on the next line</option><option value="stacked-title-artist">Title, then artist on the next line</option><option value="one-title">One title per line</option></select><label for="source-text">Track text</label><textarea id="source-text" rows="10" autocapitalize="off" spellcheck="false" placeholder="Artist – Track title&#10;Artist – Track title (Remix)"></textarea><p id="parse-preview" class="small"></p></div><div class="dialog-foot"><button type="button" id="remove-source" class="danger">Remove source</button><button type="submit" class="btn accent">Apply text</button></div></form></dialog>
+<dialog id="source-dialog" aria-labelledby="source-dialog-title"><form id="source-form"><div class="dialog-head"><div><span class="eyebrow">Image queue</span><h2 id="source-dialog-title">Review text</h2></div><button class="x" type="button" data-close aria-label="Close text editor">×</button></div><div class="dialog-body"><p id="source-caption" class="small"></p><details id="preview-wrap" hidden><summary>View original image</summary><img id="source-preview" alt="Original tracklist for comparison"></details><label for="source-layout">Reading order</label><select id="source-layout"><option value="auto">Automatic · 1 or 2 lines</option><option value="artist-title">1 line · Artist – title</option><option value="title-artist">1 line · Title – artist</option><option value="stacked-artist-title">2 lines · Artist first</option><option value="stacked-title-artist">2 lines · Title first</option><option value="one-title">One title per line</option></select><label for="source-text">Track text</label><textarea id="source-text" rows="10" autocapitalize="off" spellcheck="false" placeholder="Artist – Track title&#10;or&#10;Artist&#10;Track title"></textarea><p id="parse-preview" class="small"></p></div><div class="dialog-foot"><button type="button" id="remove-source" class="danger">Remove source</button><button type="submit" class="btn accent">Apply text</button></div></form></dialog>
 <dialog id="track-dialog" aria-labelledby="track-dialog-title"><form id="track-form"><div class="dialog-head"><div><span id="track-caption" class="eyebrow"></span><h2 id="track-dialog-title">Edit track</h2></div><button type="button" class="x" data-close aria-label="Close track editor">×</button></div><div class="dialog-body"><div class="fields"><div><label for="artist">Artist</label><input id="artist" autocomplete="off"></div><div><label for="title">Track title</label><input id="title" autocomplete="off" required></div></div><div id="raw-evidence" class="evidence"></div><div id="source-fields"></div><p id="track-msg" class="small feedback" aria-live="polite"></p></div><div class="dialog-foot"><button type="button" id="remove-track" class="danger">Remove track</button><button type="submit" id="save-track" class="btn accent">Save track</button></div></form></dialog>
 <dialog id="install-dialog"><div class="dialog-head"><h2>Add to Home Screen</h2><button class="x" data-close aria-label="Close">×</button></div><div class="dialog-body"><p>On iPad or iPhone, open this page in Safari. Tap Share, then Add to Home Screen and Add.</p></div></dialog>
 <dialog id="copy-dialog" aria-labelledby="copy-heading"><div class="dialog-head"><h2 id="copy-heading">Copy export</h2><button type="button" class="x" data-close aria-label="Close export">×</button></div><div class="dialog-body"><p class="small">Select the text and use your device’s Copy command.</p><p id="external-hint" hidden>In a-Shell, run <code>pickFolder</code> and select a folder on your drive. Once the prompt returns, paste the WAV command.</p><textarea id="copy-text" readonly rows="12"></textarea></div></dialog>
@@ -675,10 +675,15 @@ body, button, select {text-transform:uppercase} input, textarea, code, .clean-li
   }
 
   function splitFields(line, reverse) {
+    const labels=/^(artist|title|track|song)\s*[:：]\s*(.+?)\s+(?:[-–—−|•·]\s+)?(artist|title|track|song)\s*[:：]\s*(.+)$/iu.exec(line);
+    if(labels && (labels[1].toLowerCase()==='artist')!==(labels[3].toLowerCase()==='artist'))
+      return labels[1].toLowerCase()==='artist' ? {artist:tidy(labels[2]),title:tidy(labels[4])} : {artist:tidy(labels[4]),title:tidy(labels[2])};
     // Tabs take precedence over artist/title punctuation inside the original fields.
     let fields = line.split(/\t+/u).map(tidy).filter(Boolean);
     if (fields.length < 2) {
-      const sep = /\s+(?:[-–—−|]|::)\s+|\s*[–—]\s*|\s*\|\s*| {2,}/u.exec(line);
+      if(/^.{0,4}\bvideo\s*[•·]/iu.test(line))return null;
+      const separators=/\s+(?:[-–—−|•·]|::)\s+|\s*[–—]\s*|\s*\|\s*| {2,}/gu;
+      const sep = reverse ? [...line.matchAll(separators)].at(-1) : separators.exec(line);
       if (!sep) return null;
       fields = [line.slice(0,sep.index), line.slice(sep.index + sep[0].length)].map(tidy);
     }
@@ -715,7 +720,7 @@ body, button, select {text-transform:uppercase} input, textarea, code, .clean-li
     const singleLines = layout === 'auto' && identifyPair ? new Map() : null;
     let pending = null, linkOwner = null;
     let pendingExtras = [];
-    let columnLayout = 'artist-title';
+    let columnLayout = '';
     const stacked = layout === 'stacked-artist-title' || layout === 'stacked-title-artist';
     function flushPending() {
       if (pending) { rows.push(pending, ...pendingExtras); pending = null; pendingExtras = []; }
@@ -760,6 +765,7 @@ body, button, select {text-transform:uppercase} input, textarea, code, .clean-li
         return;
       }
       const reverse = (layout === 'auto' ? columnLayout : layout) === 'title-artist';
+      if(stacked)line=line.replace(/^(?:artist|title|song|track)\s*[:：]\s*/iu,'') || line;
       if (stacked && pending) {
         if (layout === 'stacked-title-artist') pending.artist = tidy(line);
         else { pending.artist = pending.title; pending.title = tidy(line); }
@@ -772,7 +778,12 @@ body, button, select {text-transform:uppercase} input, textarea, code, .clean-li
       }
       const row = newRow(source, original);
       const fields = !stacked && layout !== 'one-title' && splitFields(line, reverse);
-      if (fields) Object.assign(row, fields);
+      if (fields) {
+        // Reverse an unlabelled one-line credit only on exact catalogue evidence.
+        const known=singleLines && !columnLayout && !/\b(?:artist|title|track|song)\s*[:：]/iu.test(line)
+          && identifyPair({raw:original,title:fields.artist},{raw:original,title:fields.title});
+        Object.assign(row, known?.artist ? known : fields);
+      }
       else {
         row.title = tidy(line);
         if (singleLines) singleLines.set(row,i);
@@ -1339,7 +1350,11 @@ window.TrackStarter.push(...[{"artist": "10cc", "title": "I'm Not In Love", "you
       }
       return [...best.values()].sort((a,b)=>b.score-a.score || a.title.localeCompare(b.title) || a.url.localeCompare(b.url)).slice(0,limit);
     }
-    return {matchRows,candidates,parseAuto,playlistText};
+    function artistOnly(value) {
+      const key=fold(value);
+      return !titles.has(key) && !!artists.get(key)?.some(id=>!records[id].entry.reviewOnly);
+    }
+    return {matchRows,candidates,parseAuto,playlistText,artistOnly};
   }
   const api={createIndex};
   if (typeof module==='object' && module.exports) module.exports=api;
@@ -2457,26 +2472,42 @@ async function portableJSON(raw, signal) {
   return data;
 }
 
-window.TrackPortableLookup = async function (track, signal) {
+window.TrackPortableLookup = async function (track, signal, options={}) {
   stopped(signal);
   const read=url=>portableJSON(url,signal);
   const engine=window.TrackRecordings;
   const youtube=track.platform==='youtube';
   const provider=youtube?'YouTube Music':'SoundCloud';
   let direct=[],available=false;
+  if(options.metadataOnly) {
+    // A second route to YouTube IDs through recording relationships. Never
+    // repeat the failed music search, and never send anything but the credits.
+    const result=await resolveTrack({...track,env:{},fetchJSON:read});
+    stopped(signal);
+    return Response.json({...result,retryAfter:0});
+  }
   if(engine.valid(track)) {
     try{
       direct=await (youtube?engine.songs(track,read,signal):engine.sound(track,read));
       available=true;
-    } catch { stopped(signal); }
+    } catch (error) {
+      stopped(signal);
+      // Let the batch move directly to its SoundCloud group. A slow search
+      // across supporting catalogues must not delay that first fallback.
+      if(youtube && options.allowFallback) {
+        throw Object.assign(new Error('YouTube Music unavailable'),{youtubeDown:true,status:error?.status});
+      }
+    }
   }
   stopped(signal);
   let result;
-  if(direct.some(c=>c.confidence==='exact')){
+  if(direct.some(c=>c.confidence==='exact') || (options.quickSound && !youtube && available)){
     result={status:'ok',candidates:direct,warnings:[],retryAfter:0};
   }else{
     result=await resolveTrack({...track,env:{},fetchJSON:read});
-    if(available && result.status==='unavailable')result.status='partial';
+    // A completed direct check (including a real no-match) is enough even
+    // if an optional metadata source timed out.
+    if(available)result.status='ok';
     if(!available && engine.valid(track) && !result.candidates.length){
       result.warnings.unshift(provider+' search unavailable.');
       if(result.status==='ok')result.status='partial';
@@ -2666,8 +2697,16 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
     // A complete search with no match is a valid gap. A timeout, partial
     // response or filtered retry leaves unchecked work for the full batch.
     const freshAfter=Date.now()-lookupLifetime;
-    return rows.some(row=>!row.youtube && !row.soundcloud && recordings.valid(row) &&
-      platforms.some(p=>!row['_omit_'+p] && !(savedLookup(row,p)?.checkedAt>=freshAfter)));
+    return rows.some(row=>{
+      if(row.youtube || row.soundcloud || !recordings.valid(row))return false;
+      const yt=savedLookup(row,'youtube'), sc=savedLookup(row,'soundcloud');
+      const soundDone=sc?.checkedAt>=freshAfter;
+      // The failed provider remains retryable. Only a completed fallback
+      // for these same credits can release an otherwise unresolved row.
+      const recovered=!row._omit_soundcloud && soundDone && yt?.deferred && yt.attemptedAt>=freshAfter;
+      return (!row._omit_youtube && !(yt?.checkedAt>=freshAfter) && !recovered) ||
+        (!row._omit_soundcloud && !soundDone);
+    });
   }
   // The first packet closes Scanner. Both send paths must wait for the whole
   // queue, including the debounce window, cancelled jobs and delayed retries.
@@ -2802,12 +2841,8 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
   function readSourceText(text,layout,source) {
     const name=source?.name || '';
     const index=layout==='auto' && getCatalogIndex();
-    if (index && source?.kind === 'image') {
-      if(text.startsWith('Artist\tTitle\n'))return core.parseTracks(text,{source:name,image:true});
-      const pairs=window.TrackPairs.parse(text,source,state.sources,index);
-      return pairs || window.TrackPairs.fallback(text,source,index);
-    }
-    return index ? index.parseAuto(text,name,source?.rows || []) : core.parseTracks(text,{layout,source:name});
+    if(!index)return core.parseTracks(text,{layout,source:name});
+    return window.TrackPairs.read(text,{kind:'text',name,...source,layout},state.sources.filter(s=>s!==source),index);
   }
   function parsedSource(source) {
     const previousByRaw=new Map();
@@ -2850,8 +2885,9 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
   }
   function needsOrderCheck(source) {
     // Two lines per track are possible, never infer pairings just from row counts.
-    if(!imageSource(source) || source.phase!=='ready' || source.layout!=='auto' || source.rows.length<4) return false;
-    return source.rows.filter(row=>row.title && !row.artist && !row.youtube && !row.soundcloud).length >= source.rows.length/2;
+    if(source.phase!=='ready' || source.layout!=='auto' || source.rows.length<2) return false;
+    const unknown=source.rows.filter(row=>row.title && !row.artist && !row.youtube && !row.soundcloud).length;
+    return unknown>=2 && unknown>=source.rows.length/2;
   }
   function sourceStatus(source) {
     if(source.phase==='waiting') return 'Queued';
@@ -2895,7 +2931,9 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
   function savedLookup(row,p) {
     const record = row._lookup?.[p];
     if(!record || record.key!==pairKey(row))return null;
-    return record.engine===2?record:{...record,checkedAt:0,attemptedAt:0,attempts:0};
+    // Allow a first fallback on failed rows saved before fallback was available.
+    if(record.engine===3 || (record.engine===2 && record.checkedAt))return record;
+    return {...record,checkedAt:0,attemptedAt:0,attempts:0,deferred:false};
   }
   function checkText(row) {
     return !row.youtube && !row.soundcloud && recordings.clipped(row);
@@ -3213,8 +3251,8 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
   function currentCandidates(row,p) {
     return mergeCandidates([...localCandidates(row,p), ...(savedLookup(row,p)?.candidates || []).filter(c=>c.kind!=='local')],p);
   }
-  function setLookup(row,p,candidates,checkedAt,attemptedAt=checkedAt,attempts=0) {
-    row._lookup={...row._lookup,[p]:{key:pairKey(row),candidates,checkedAt,attemptedAt,attempts,engine:2}};
+  function setLookup(row,p,candidates,checkedAt,attemptedAt=checkedAt,attempts=0,deferred=false) {
+    row._lookup={...row._lookup,[p]:{key:pairKey(row),candidates,checkedAt,attemptedAt,attempts,engine:3,deferred}};
   }
   function batchMessage(detail,done=0,total=0) {
     const line=$('resolve-status');line.textContent=detail;line.hidden=!detail;
@@ -3226,7 +3264,7 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
     const seconds=Math.max(1,Math.ceil((cooldownUntil-Date.now())/1000));
     return seconds>=120 ? Math.ceil(seconds/60)+' minutes' : seconds+' seconds';
   }
-  async function remoteCandidates(row,p,outerSignal) {
+  async function remoteCandidates(row,p,outerSignal,options={}) {
     if (Date.now()<cooldownUntil) throw new Error('Lookup paused. Try again in '+waitLabel()+'.');
     const control=new AbortController();
     // A native bridge or a provider may fail to settle even after abort().
@@ -3235,11 +3273,11 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
     const abort=()=>control.abort();
     if (outerSignal?.aborted) abort();
     else outerSignal?.addEventListener('abort',abort,{once:true});
-    const timer=setTimeout(abort,18000);
+    const timer=setTimeout(abort,options.metadataOnly?4500:options.allowFallback?7000:18000);
     try {
       const payload={artist:row.artist || '',title:row.title || '',platform:p};
       const portable=!hosted && !server.lookup && typeof window.TrackPortableLookup==='function';
-      const request=portable ? window.TrackPortableLookup({...payload,allowReverse:!!row.allowReverse},control.signal) :
+      const request=portable ? window.TrackPortableLookup({...payload,allowReverse:!!row.allowReverse},control.signal,options) :
         fetch(hosted?'/api/resolve':'/api/lookup',{
           method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',signal:control.signal,
           body:JSON.stringify(payload)
@@ -3250,16 +3288,18 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
       if(control.signal.aborted)throw new DOMException('Lookup stopped','AbortError');
       const wait=Number(data.retryAfter || response.headers.get('retry-after')) || 0;
       const limited=response.status===429 || ['rate_limited','rate-limited','limited'].includes(data.status);
-      if(limited || wait>0) {
+      if((limited || wait>0) && !options.allowFallback && !options.metadataOnly) {
         cooldownUntil=Date.now()+Math.min(86400,Math.max(1,wait || 60))*1000;
       }
       const warning=[...(Array.isArray(data.warnings)?data.warnings:[]),data.message || data.error].filter(Boolean).join(' ');
       if(!response.ok || data.error || data.status==='unavailable' || limited)
-        throw new Error(limited?'Search limit reached. Try again in '+waitLabel()+'.':warning || 'Online lookup is unavailable. Try again later.');
+        throw Object.assign(new Error(limited?'Search limit reached.':warning || 'Online lookup is unavailable. Try again later.'),{status:response.status});
+      if(!Array.isArray(data.candidates))throw Error('Missing catalogue results.');
       const candidates=mergeCandidates((Array.isArray(data.candidates)?data.candidates:[]).map(c=>({...c,kind:'online'})),p);
       return {candidates,warning,partial:data.status==='partial'};
     } catch (e) {
-      if (control.signal.aborted && !outerSignal?.aborted) throw new Error('The online search timed out.');
+      if (control.signal.aborted && !outerSignal?.aborted)
+        throw Object.assign(new Error('The online search timed out.'),{youtubeDown:!!options.allowFallback});
       throw e;
     } finally {
       clearTimeout(timer);outerSignal?.removeEventListener('abort',abort);
@@ -3312,7 +3352,7 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
     const {p,row,ids}=group;
     return tracks().filter(r=>ids.has(r._id) && pairKey(r)===pairKey(row) && !r[p] && !r['_omit_'+p] && (!group.pickOne || !(r.youtube || r.soundcloud)));
   }
-  function applyLookup(group,candidates,checkedAt,attemptedAt,attempts) {
+  function applyLookup(group,candidates,checkedAt,attemptedAt,attempts,deferred=false) {
     let added=0;
     for(const row of targets(group)) {
       const exact=findExact(row,group.p,candidates);
@@ -3324,7 +3364,7 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
         }
         row._pairUncertain=false;
       }
-      setLookup(row,group.p,candidates,checkedAt,attemptedAt,attempts);
+      setLookup(row,group.p,candidates,checkedAt,attemptedAt,attempts,deferred);
       if(exact) {
         row[group.p]=exact.url;
         row[group.p+'_origin']='online_exact';
@@ -3355,6 +3395,8 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
     const job={control:new AbortController(),epoch:scanEpoch};
     batch=job;renderTracks();
     let done=0,added=0,paused='',warning='',failures=0,consecutiveErrors=0,limited=false;
+    const fallback=new Map();
+    let youtubeDown=false;
     const online=canLookup(), freshAfter=Date.now()-lookupLifetime;
     try {
       for(const [i,group] of groups.entries()) {
@@ -3363,7 +3405,7 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
         group.local=localCandidates(group.row,group.p);
         group.attempts=(prior?.attemptedAt || 0)>freshAfter ? prior.attempts || 0 : 0;
         const candidates=mergeCandidates([...group.local,...(prior?.candidates || []).filter(c=>c.kind==='online')],group.p);
-        added+=applyLookup(group,candidates,prior?.checkedAt || 0,prior?.attemptedAt || 0,group.attempts);
+        added+=applyLookup(group,candidates,prior?.checkedAt || 0,prior?.attemptedAt || 0,group.attempts,prior?.deferred);
         if(i%12===0) {
           batchMessage('Checking the offline catalogue · '+(i+1)+' / '+groups.length,i+1,groups.length);
           await new Promise(resolve=>setTimeout(resolve,0));
@@ -3376,33 +3418,60 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
         const stale=missing.filter(g=>(g.prior?.checkedAt || 0)<freshAfter);
         // A manual retry can also refresh a completed scan. Automatic runs always skip fresh results.
         const candidates=automatic || stale.length ? stale : missing;
-        // Prioritise tracks with credits. Title-only results always need human review.
+        // Keep each credit's two checks adjacent even on retries. A provider
+        // with more prior failures must not push all fallback checks to the end.
+        const soundKeys=new Set(missing.filter(g=>g.p==='soundcloud').map(g=>pairKey(g.row)));
         const work=candidates.filter(g=>!automatic || g.attempts<2)
-          .sort((a,b)=>a.attempts-b.attempts || Number(!a.row.artist)-Number(!b.row.artist));
+          .sort((a,b)=>Number(!a.row.artist)-Number(!b.row.artist));
         if(automatic && candidates.length && !work.length)paused='Automatic retry limit reached. Retry when ready.';
         for(const group of work) {
           if(job.control.signal.aborted || !canLookup()) break;
           if(!targets(group).length) {done++;continue;}
           if(cooldownUntil>Date.now()){limited=true;break;}
           const title=[group.row.artist,group.row.title].filter(Boolean).join(' — ');
-          batchMessage(brand[group.p]+' check '+(done+1)+' / '+work.length+' · '+title+
+          const key=pairKey(group.row);
+          const allowFallback=group.p==='youtube' && soundKeys.has(key) && recordings.valid(group.row);
+          const alternate=group.p==='soundcloud' && fallback.get(key);
+          const skip=allowFallback && youtubeDown;
+          batchMessage((alternate?'YouTube unavailable · SoundCloud fallback':brand[group.p]+' check')+' '+(done+1)+' / '+work.length+' · '+title+
             (consecutiveErrors?' · '+plural(consecutiveErrors,'lookup failed','lookups failed'):''),done,work.length);
           let found;
-          try {found=await remoteCandidates(group.row,group.p,job.control.signal);}
+          try {
+            if(!skip)found=await remoteCandidates(group.row,group.p,job.control.signal,{allowFallback,quickSound:!!alternate});
+          }
           catch(e) {
             if(job.control.signal.aborted || job.epoch!==scanEpoch || !canLookup()) break;
-            failures++;warning=e.message || 'Search interrupted.';
+            if(allowFallback && (e.youtubeDown || e.status>=500 || [401,403,429].includes(e.status)))youtubeDown=true;
+            if(!allowFallback){failures++;warning=e.message || 'Search interrupted.';}
           }
           if(job.control.signal.aborted || job.epoch!==scanEpoch) break;
           const incomplete=!found || found.partial;
+          const deferred=allowFallback && incomplete;
+          if(deferred)fallback.set(key,group);
           const priorOnline=(group.prior?.candidates || []).filter(c=>c.kind==='online');
           const onlineCandidates=incomplete ? [...(found?.candidates || []),...priorOnline] : found.candidates;
           const merged=mergeCandidates([...group.local,...onlineCandidates],group.p);
           const now=Date.now();
-          added+=applyLookup(group,merged,incomplete?0:now,now,incomplete?group.attempts+1:0);
+          added+=applyLookup(group,merged,incomplete?0:now,now,incomplete?group.attempts+1:0,deferred);
           done++;
           if(found?.warning)warning=found.warning;
-          consecutiveErrors=found?0:consecutiveErrors+1;
+          if(!skip)consecutiveErrors=found?0:consecutiveErrors+1;
+          // If SoundCloud has no exact match, try independent recording
+          // references for a YouTube ID. No extra request to the failed host.
+          if(alternate && youtubeDown && !hosted && !server.lookup && targets(alternate).length &&
+             canLookup() && cooldownUntil<=Date.now()) {
+            batchMessage('Checking alternate YouTube credits · '+title,done,work.length);
+            let backup;
+            try {backup=await remoteCandidates(alternate.row,'youtube',job.control.signal,{metadataOnly:true});}
+            catch { /* A supporting catalogue is optional after a completed fallback. */ }
+            if(job.control.signal.aborted || job.epoch!==scanEpoch)break;
+            if(backup?.candidates.length) {
+              const entries=mergeCandidates([...alternate.local,...(alternate.prior?.candidates || []),...backup.candidates],'youtube');
+              const n=applyLookup(alternate,entries,0,Date.now(),alternate.attempts+1,true);
+              added+=n;
+              if(n)consecutiveErrors=0;
+            }
+          }
           save();renderTracks();renderExport();
           if(cooldownUntil>Date.now()){limited=true;break;}
           // A successful empty response is a real check. Only stop on sustained unavailability.
@@ -3430,6 +3499,7 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
         const report=[paused || (stopped?'Lookup stopped.':offline?'Offline catalogue checked.':
           incomplete?'Some checks are incomplete. Retry before sending to Cans.':'Lookup finished.'),
           plural(added,'exact link')+' added.',plural(reviewCount,'track')+' to review.'];
+        if(fallback.size)report.push('YouTube unavailable. SoundCloud fallback for '+plural(fallback.size,'recording')+'.');
         if(!stopped && !paused && !offline && !incomplete && !reviewCount && !core.sourceLinks(tracks()).length)
           report.push('No direct links found. Check the reading order or search a track.');
         if(!stopped && offline && hasLookup())report.push('Online lookup resumes when connected.');

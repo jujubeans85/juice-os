@@ -1,5 +1,5 @@
-// Pair only automatic screenshot OCR. The original text remains available to
-// the reading-order picker, including a choice of one title on each line.
+// Recognise one-line and stacked credits in screenshots and pasted lists.
+// The original text remains available to the reading-order picker.
 (function (root) {
   'use strict';
   const fold=s=>s.normalize('NFKC').trim().toLowerCase();
@@ -18,7 +18,7 @@
   const protectedRow=r=>r._edited || r.youtube || r.soundcloud || r.url || r._omit_youtube || r._omit_soundcloud;
 
   function parse(text,source,sources=[],index) {
-    if(source?.kind!=='image' || source.layout!=='auto' || source.rows?.some(protectedRow))return null;
+    if(source?.layout!=='auto' || source.rows?.some(protectedRow))return null;
     if(!text || /\t|https?:\/\/|\b(?:youtu\.be|youtube\.com|soundcloud\.com)\//iu.test(text))return null;
     const core=root.TrackCore, name=source.name;
     const rows=core.parseTracks(text,{source:name,layout:'one-title'});
@@ -39,6 +39,7 @@
       const suffix=parts.length>1 && qualifier(parts[1]);
       versions.push(suffix || (parts.length===1 && version.test(label)));
       if(!plain[i].artist || (status && /^[@©¢]$/u.test(plain[i].title)))continue;
+      if(title.test(clean) && !/\bartist\s*[:：]/iu.test(label)){split.add(i);continue;}
       if(!suffix && !(parts.length===2 && clipped.test(parts[1])))return null;
       split.add(i);
     }
@@ -48,7 +49,7 @@
     // of 32 titles is 16 recordings just because its length is even.
     const artists=new Set(), titles=new Set();
     let sibling=false, preferred='';
-    for(const other of sources) {
+    for(const other of source.kind==='image'?sources:[]) {
       if(other===source || other.kind!=='image' || other.phase!=='ready' || !other.rows?.length)continue;
       const complete=other.rows.filter(r=>r.artist && r.title && !r._pairUncertain);
       for(const r of complete){artists.add(fold(r.artist));titles.add(fold(r.title));}
@@ -59,7 +60,7 @@
     }
 
     // A positive vote favours title above artist, negative favours artist above title.
-    let votes=0, explicit=0, hints=0, numbered=0, timed=0, creditHints=0;
+    let votes=0, explicit=0, hints=0, numbered=0, timed=0, creditHints=0, known=0;
     const exact=new Map(), seen=[new Set(),new Set()];
     for(let i=0;i<count*2;i++) {
       const entry=rows[i], value=fold(labels[i]), parity=i%2, sign=parity?1:-1;
@@ -76,6 +77,7 @@
       seen[parity].add(value);
       if(!parity || !index)continue;
       const a=labels[i-1], b=labels[i];
+      if(index.artistOnly)known+=Number(index.artistOnly(b))-Number(index.artistOnly(a));
       const match=index.parseAuto(a+'\n'+b,name);
       if(match.length===1 && match[0].artist && match[0].raw.includes('\n')) {
         const order=match[0].artist===a?-1:1;
@@ -83,9 +85,12 @@
       }
     }
     const repeatedLayout=count>=2 && (Math.abs(numbered)===count || Math.abs(timed)===count);
+    // A real artist on a consistent side can orient previously unknown tracks.
+    // A name also used as a title is insufficient. Keep these pairs reversible.
+    if(Math.abs(known)>count/2){votes+=3*known;hints+=2;creditHints++;}
     // A suffix can orient a stack but cannot by itself establish one.
     if((split.size || versions.some(Boolean)) && !explicit && !repeatedLayout && !exact.size && !sibling && !creditHints)return null;
-    if(!explicit && !repeatedLayout && !exact.size && !sibling &&
+    if(!explicit && !repeatedLayout && !exact.size && !sibling && Math.abs(known)<=count/2 &&
        !(count>=3 && hints>=2 && Math.abs(votes)>=2))return null;
     if(rows.length%2 && !explicit && !exact.size && !repeatedLayout)return null;
     if(!votes && preferred)votes=preferred==='artist-title'?-1:1;
@@ -101,6 +106,37 @@
     }
     if(rows.length%2)result.push(rows.at(-1));
     return result;
+  }
+
+  function read(text,source,sources,index) {
+    if(source.kind==='image' && text.startsWith('Artist\tTitle\n'))
+      return root.TrackCore.parseTracks(text,{source:source.name,image:true});
+    if(source.rows?.some(protectedRow)){
+      // Reopening a saved stack must preview its actual edited rows. Changed
+      // lines use the catalogue's protected-line logic instead of regrouping.
+      if(source.rows.map(row=>row.raw).join('\n')===text.trim().replace(/\r\n?/g,'\n'))return source.rows;
+      return fallback(text,source,index);
+    }
+    const paired=parse(text,source,sources,index);
+    if(paired)return paired;
+    const rows=fallback(text,source,index);
+    // A complete inline row or a URL is a hard boundary. Inspect each
+    // remaining run independently so mixed lists need no global conversion.
+    if(!rows.some(row=>row.artist || protectedRow(row)))return rows;
+    const out=[], run=[];
+    function flush() {
+      const pairs=run.length>1 && parse(run.map(row=>row.raw).join('\n'),source,sources,index);
+      out.push(...(pairs || run));
+      run.length=0;
+    }
+    for(const row of rows) {
+      const labelledTitle=title.test(row.raw) && !/\bartist\s*[:：]/iu.test(row.raw);
+      if((!row.artist || labelledTitle) && !protectedRow(row)){run.push(row);continue;}
+      flush();
+      out.push(row);
+    }
+    flush();
+    return out;
   }
 
   // A failed layout is not permission to turn "Song - Club Mix"
@@ -291,5 +327,5 @@
     }
     return rows;
   }
-  root.TrackPairs={parse,cleanCredit,fallback,upgrade,visualRows,isolateBadges};
+  root.TrackPairs={parse,read,cleanCredit,fallback,upgrade,visualRows,isolateBadges};
 })(globalThis);

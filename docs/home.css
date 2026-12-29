@@ -55,7 +55,17 @@ button:disabled{opacity:.47;cursor:default}
 .tile.add svg{width:48%;height:48%;stroke-width:1.55}
 #work{display:flex;background:#09090b;flex-direction:column;height:100vh;height:100dvh}
 #chrome{background:#111115;border-bottom:1px solid #ffffff20;padding:max(9px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 9px max(16px,env(safe-area-inset-left))}
-#chrome strong{font-size:1.28rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.04em}
+#chrome strong{flex:1;min-width:0;text-align:center;font-size:1.28rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.04em}
+#chrome .ctl{flex:none}
+#chrome #appUpdate{color:var(--lime);gap:7px;border-color:#c5ff4259}
+#chrome #appUpdate.has-update{background:var(--lime);color:#0c1004}
+@media(max-width:510px){
+ #chrome{gap:6px;padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))}
+ #chrome #closeApp{width:46px;padding:0}
+ #chrome #closeApp span:last-child,#chrome #appUpdate span{display:none}
+ #chrome #appUpdate{padding-inline:10px;font-size:.9rem}
+ #chrome strong{font-size:1rem}
+}
 #surface{flex:1;min-height:0;overflow:auto;padding-bottom:env(safe-area-inset-bottom)}
 #surface.frame{display:flex;flex-direction:column}
 #modal{width:min(520px,calc(100% - 24px));max-height:88vh;max-height:88dvh;overflow:hidden;color:#faf9ff;background:#15141d;border:1px solid #ffffff30;box-shadow:0 20px 80px #0009;border-radius:28px;padding:0}

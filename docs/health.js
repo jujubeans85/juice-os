@@ -3,7 +3,7 @@
  'use strict';
  const date=stamp=>stamp ? new Date(stamp).toLocaleString('en-AU',
   {day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}) : 'Pending';
- function open({$el,show,group,action,help,heading,library,notify,built,cans}){
+ function open({$el,show,group,action,help,heading,library,notify,built,cans,app,close,githubUpdate}){
   const service=window.JuiceHealth;
   if(!service)return notify('Health check unavailable. Reopen JUICE OS.');
   const state=service.state;
@@ -31,9 +31,10 @@
    if(!box.isConnected){if(window.renderJuiceHealth===paint)window.renderJuiceHealth=null;return}
    const r=s.report?.revision===s.rev?s.report:null;
    const localCheck=s.imports, healthy=r?.complete;
-   title.textContent=s.working?'Checking files…':s.title;
+   title.textContent=s.working?'Checking files…':app && !s.waiting && !s.installing && !s.file && s.network
+    ? (s.offline?'Offline':'Update check unavailable') : s.title;
    note.textContent=s.note;
-   box.dataset.tone=s.waiting?'update':s.working?'working':s.error||localCheck?.unavailable||
+   box.dataset.tone=s.waiting?'update':s.working?'working':s.error||s.network||localCheck?.unavailable||
     localCheck?.issues.length||(!s.file&&!healthy)?'attention':'good';
    const statsText=[];
    if(!s.file&&r?.total)statsText.push(r.checked+' / '+r.total+' files verified');
@@ -71,6 +72,21 @@
     for(const issue of localCheck.issues)local.append(line(issue.name,issue.why,'warn'));
    }
   }
+  const folio=$el('a','ctl','Download Folio ZIP');
+  folio.href=state.file?'https://jujubeans85.github.io/juice-os/JUICE-OS-Folio.zip':'./JUICE-OS-Folio.zip';
+  folio.download='JUICE-OS-Folio.zip';folio.rel='noopener noreferrer';folio.target='_blank';
+  if(app){
+   // Never leave the active tool or change a private import to check a release.
+   const update=[box,group(action('Return to app',close),check)];
+   if(state.file)update.push(help('When online, download the latest GitHub Pages release. Back up, extract the ZIP and replace JUICE-OS.html in the same Folio entry.'),folio);
+   else update.push(help('Built-in apps update together from GitHub Pages. You can keep working while JUICE OS verifies the release.'));
+   if(app.file)update.push(heading('Local copy'),help(app.name+' stays on this device. To replace it, save your work and open Home → My apps → ••• → '+(app.kind==='local'?'Update from Files':'Install update')+'.'),local);
+   if(app.file && (app.kind==='html' || app.kind==='local'))update.push(...githubUpdate(app));
+   update.push(list);
+   show('Update JUICE OS',null,...update);
+   window.renderJuiceHealth=paint;paint(state);
+   return service.run(true);
+  }
   items.push(action('Cans · a-Shell health',cans,'','shield'),
    help('Cans checks its packages before each batch. Open Cans to run the weekly check or confirm an update in a-Shell.'),
    heading('Local imports'),local,action('Manage apps & updates',library,'','grid'));
@@ -83,9 +99,6 @@
     guide.append(help('On iPad, open in Safari and tap Share → Add to Home Screen. Turn on Open as Web App, then open the icon online and wait for Offline ready.'));
   }else guide.append(help('The suite tiles open the web edition. To update Folio, back up and replace the file in the same entry.'));
   if(navigator.storage?.persist)guide.append(action('Request persistent storage',async()=>notify(await navigator.storage.persist()?'Storage protection granted.':'Storage protection unavailable. Keep a backup.')));
-  const folio=$el('a','ctl','Download Folio ZIP');
-  folio.href=state.file?'https://jujubeans85.github.io/juice-os/JUICE-OS-Folio.zip':'./JUICE-OS-Folio.zip';
-  folio.download='JUICE-OS-Folio.zip';folio.rel='noopener noreferrer';folio.target='_blank';
   guide.append(folio);
   items.push(guide);
   show('Health & updates',null,...items);

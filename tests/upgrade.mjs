@@ -50,10 +50,18 @@ async function exercise(before,after){
   const other=await caches.open('independent-cache');
   await other.put('/test-only',new Response('other'));
   a.contentWindow.unsaved='one';b.contentWindow.unsaved='two';
+  const shell=a.contentDocument;
+  shell.querySelector('[data-app="desk"]').click();
+  await wait('Message Desk with Update button',()=>shell.querySelector('#surface .md')&&shell.getElementById('appUpdate').offsetWidth);
+  const desk=shell.querySelector('#surface .md');
   await fetch('/publish',{method:'POST'});
-  await a.contentWindow.checkUpdate();
+  shell.getElementById('appUpdate').click();
+  await wait('in-app updater',()=>shell.getElementById('modal').open && shell.getElementById('title').textContent==='Update JUICE OS');
   await wait('both windows see update',async()=> (await registration())?.waiting?.state==='installed'&&
    title(a)==='Update ready' && title(b)==='Update ready');
+  await wait('verified release visible inside app',()=>shell.querySelector('.jh-title')?.textContent==='Update ready');
+  shell.getElementById('dismiss').click();
+  check(shell.querySelector('#surface .md')===desk && !shell.getElementById('work').hidden,'App closed during update');
   check(a.contentWindow.unsaved==='one'&&b.contentWindow.unsaved==='two','Active window reloaded');
   const names=await caches.keys();
   check([before,after].every(rev=>names.some(k=>k.endsWith(rev))),'Both releases must remain cached');
