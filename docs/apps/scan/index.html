@@ -446,8 +446,8 @@ body, button, select {text-transform:uppercase} input, textarea, code, .clean-li
 <h2>Scan a playlist</h2><p>Drop screenshots, recording links or track text into the image queue. For multi-column screenshots, crop each column into its own image and add the images in play order.</p>
 <h2>Check the scan</h2><p>Use Artist – Title on one line or put the artist and title on separate lines. Scanner checks screenshots and pasted lists for both formats. If the order is unclear, tap the source and choose 1 line or 2 lines under Reading order. Either can put the title first. Check the preview before you apply it. Keep full names in view and skip sharpening. Scanner retries tight crops and flags clipped names for review.</p>
 <h2>Save or check your list</h2><p>Save CSV includes every exported row, even during lookup. Copy tracks puts one artist and title per line on the clipboard. More exports also offers a links-only CSV. If a screenshot shows twice the expected count, tap its name and check Reading order. Compare the preview before tapping Apply text.</p>
-<h2>Auto to Cans</h2><p>Choose the screenshots together. Scanner joins stacked credits using the image layout, nearby screenshots and known tracks. Both Send and Auto to Cans wait for all images and matching to finish. Check any reading order warnings and retry interrupted searches here. Save CSV stays available while you wait. Cans receives one direct source per track, using your own links first, and keeps unmatched titles for review. Turn off Auto to Cans to stay here and check both platforms. Online searches use the artist and title with YouTube Music via ytm.vrma.dev, SoundCloud, TheAudioDB, MusicBrainz and Wikidata. No photos are sent.</p>
-<h2>Find a recording</h2><p>If YouTube Music is down, Scanner checks SoundCloud immediately and tries alternate YouTube credits for gaps. Unmatched tracks stay in order. If both services are down, retry when connected. Open Review tracks and matches, then tap a track to search YouTube or SoundCloud and paste a recording link. Check the mix before saving. Retry links checks the selected filter.</p>
+<h2>Auto to Cans</h2><p>Choose the screenshots together. Scanner joins stacked credits using the image layout, nearby screenshots and known tracks. Both Send and Auto to Cans wait for all images and matching to finish. Check any reading order warnings and retry interrupted searches here. Save CSV stays available while you wait. Cans receives one direct source per track, using your own links first, and keeps unmatched titles for review. Turn off Auto to Cans to stay here and check both platforms. Online searches use the artist and title with TheAudioDB, SoundCloud, MusicBrainz and Wikidata. No photos are sent.</p>
+<h2>Find a recording</h2><p>Scanner checks TheAudioDB for a YouTube video with the same artist and track title. If there is no clear match, it checks SoundCloud and looks for other recording references. Music videos may differ from the album recording. Unmatched tracks stay in order. If both services are down, retry when connected. Open Review tracks and matches, then tap a track to search YouTube or SoundCloud and paste a recording link. Check the mix before saving. Retry links checks the selected filter.</p>
 <h2>Send links to Juice Cans</h2><p>Choose Current under Generate command to save WAV files in Documents/CRATE/WAV. For External device, run pickFolder in a-Shell, select a writable folder on the drive, then paste the generated command. Copy links copies direct recording URLs in play order. Cans can also import the full CSV when no recording links were found. Search pages and unconfirmed suggestions stay out of the batch.</p>
 <h2>Use offline</h2><aside id="offline-install" role="status">JUICE OS saves the app and OCR for offline use. Online lookups need a connection.</aside>
 
@@ -471,7 +471,7 @@ body, button, select {text-transform:uppercase} input, textarea, code, .clean-li
 <div id="auto-option" hidden>
 <label><input type="checkbox" id="auto-cans" checked> Auto to Cans</label>
 <span>One link per track · YouTube first, then SoundCloud</span>
-<small>Online matching shares artist and title with music catalogues, including ytm.vrma.dev. Photos stay on this device.</small>
+<small>Online matching shares artist and title with TheAudioDB, SoundCloud, MusicBrainz and Wikidata. Photos stay on this device.</small>
 </div>
 <div id="tracks-empty" class="empty"><span class="record" aria-hidden="true"><i></i></span><h3>No tracks yet</h3><p>Your tracklist is ready to export as soon as the text is read.</p></div>
 <div id="tracks-filled" hidden>
@@ -2094,7 +2094,6 @@ const {additionalLookup} = (function () {
 // Recording metadata providers. Only the server reads platform credentials.
 // The caller validates all result URLs with the scanner's shared recording URL parser.
 const RESULT_LIMIT = 5;
-const audioDB = { nextRequest: 0 };
 let soundCloudSession;
 
 function text(value) {
@@ -2123,41 +2122,8 @@ function errorReport(provider, err) {
   return { candidates: [], available: false, warnings: [provider + ' ' + reason], retryAfter: seconds };
 }
 
-async function lookupAudioDB({ artist, title, env, fetchJSON }) {
-  // Free API policy permits 30 requests/minute. Space requests within this worker.
-  const delay = Math.max(0, audioDB.nextRequest - Date.now());
-  if (delay > 6500) throw deferred(Math.ceil(delay / 1000));
-  audioDB.nextRequest = Date.now() + delay + 2050;
-  if (delay) await new Promise(resolve => setTimeout(resolve, delay));
-
-  const key = text(env.THEAUDIODB_API_KEY) || '123';
-  const url = new URL('https://www.theaudiodb.com/api/v1/json/' + encodeURIComponent(key) + '/searchtrack.php');
-  url.search = new URLSearchParams({ s: artist, t: title }).toString();
-  let data;
-  try {
-    data = await fetchJSON(url.href);
-  } catch (err) {
-    if (err?.status === 429) {
-      const seconds = Math.max(60, Number(err.retryAfter) || 0);
-      audioDB.nextRequest = Math.max(audioDB.nextRequest, Date.now() + seconds * 1000);
-      throw deferred(seconds);
-    }
-    throw err;
-  }
-  if (!data || !Object.hasOwn(data, 'track') || (data.track !== null && !Array.isArray(data.track))) {
-    throw new Error('Unexpected track response');
-  }
-  return (data.track || []).slice(0, RESULT_LIMIT).flatMap(track => {
-    if (!text(track?.strMusicVid) || !text(track.strTrack) || !text(track.strArtist)) return [];
-    const exact = identity(track.strTrack) === identity(title) && identity(track.strArtist) === identity(artist);
-    return [{
-      platform: 'youtube', url: text(track.strMusicVid), artist: text(track.strArtist),
-      title: text(track.strTrack), uploader: '', provider: 'TheAudioDB',
-      evidence: exact ? 'The artist and title match a track with a linked music video.' :
-        'TheAudioDB lists this music video on a nearby track record. Check the artist and version.',
-      confidence: exact ? 'exact' : 'review'
-    }];
-  });
+function lookupAudioDB({artist,title,env,fetchJSON}) {
+  return globalThis.TrackRecordings.songs({artist,title},fetchJSON,null,text(env.THEAUDIODB_API_KEY)||'123');
 }
 
 async function lookupYouTube({ artist, title, env, fetchJSON }) {
@@ -2262,7 +2228,7 @@ async function additionalLookup(args) {
     }
   };
   if (platform === 'youtube') {
-    if (text(args.artist) && text(args.title)) await run('TheAudioDB', lookupAudioDB);
+    if (!args.skipTrackSource && text(args.artist) && text(args.title)) await run('TheAudioDB', lookupAudioDB);
     const exactVideo = results.candidates.some(c => c.confidence === 'exact' && args.cleanUrl?.(c.url, platform));
     if (env.YOUTUBE_API_KEY && !exactVideo) await run('YouTube', lookupYouTube);
   } else if (platform === 'soundcloud' && env.SOUNDCLOUD_CLIENT_ID && env.SOUNDCLOUD_CLIENT_SECRET) {
@@ -2338,12 +2304,19 @@ function requestJSON(origin, ctx) {
 }
 
 async function provider(name, fn, args) {
-  try { return await fn(args); }
-  catch (err) {
+  let timeout;
+  try {
+    if(!args.referenceTimeout)return await fn(args);
+    // Preserve a valid result from one catalogue even if another stops responding.
+    const expired=new Promise((_,reject)=>{
+      timeout=setTimeout(()=>reject(Error('Catalogue timeout')),args.referenceTimeout);
+    });
+    return await Promise.race([fn(args),expired]);
+  } catch (err) {
     const retryAfter = Number(err.retryAfter) || 0;
     const reason = retryAfter ? ' is busy. Retry in ' + retryAfter + ' seconds.' : ' could not complete this lookup.';
     return {available:false, candidates:[], warnings:[name + reason], retryAfter};
-  }
+  } finally { clearTimeout(timeout); }
 }
 
 async function resolveTrack(args) {
@@ -2477,12 +2450,15 @@ window.TrackPortableLookup = async function (track, signal, options={}) {
   const read=url=>portableJSON(url,signal);
   const engine=window.TrackRecordings;
   const youtube=track.platform==='youtube';
-  const provider=youtube?'YouTube Music':'SoundCloud';
+  const provider=youtube?'TheAudioDB':'SoundCloud';
   let direct=[],available=false;
+  // Portable callers have already tried the direct source, or have skipped
+  // it after an outage. Supporting catalogues must never retry that host.
+  const references=()=>resolveTrack({...track,env:{},fetchJSON:read,skipTrackSource:true,referenceTimeout:3300});
   if(options.metadataOnly) {
     // A second route to YouTube IDs through recording relationships. Never
     // repeat the failed music search, and never send anything but the credits.
-    const result=await resolveTrack({...track,env:{},fetchJSON:read});
+    const result=await references();
     stopped(signal);
     return Response.json({...result,retryAfter:0});
   }
@@ -2495,16 +2471,18 @@ window.TrackPortableLookup = async function (track, signal, options={}) {
       // Let the batch move directly to its SoundCloud group. A slow search
       // across supporting catalogues must not delay that first fallback.
       if(youtube && options.allowFallback) {
-        throw Object.assign(new Error('YouTube Music unavailable'),{youtubeDown:true,status:error?.status});
+        throw Object.assign(new Error('YouTube catalogue unavailable'),{youtubeDown:true,status:error?.status});
       }
     }
   }
   stopped(signal);
   let result;
-  if(direct.some(c=>c.confidence==='exact') || (options.quickSound && !youtube && available)){
-    result={status:'ok',candidates:direct,warnings:[],retryAfter:0};
+  const matched=direct.some(c=>c.confidence==='exact');
+  const checkReferences=!!(youtube && options.allowFallback && available && !matched);
+  if(matched || checkReferences || (options.quickSound && !youtube && available)){
+    result={status:'ok',candidates:direct,warnings:[],retryAfter:0,checkReferences};
   }else{
-    result=await resolveTrack({...track,env:{},fetchJSON:read});
+    result=await references();
     // A completed direct check (including a real no-match) is enough even
     // if an optional metadata source timed out.
     if(available)result.status='ok';
@@ -2931,8 +2909,9 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
   function savedLookup(row,p) {
     const record = row._lookup?.[p];
     if(!record || record.key!==pairKey(row))return null;
-    // Allow a first fallback on failed rows saved before fallback was available.
-    if(record.engine===3 || (record.engine===2 && record.checkedAt))return record;
+    // Recheck old unresolved credits once using the new provider. An existing
+    // recording link or user correction is never cleared by this migration.
+    if(record.engine===4)return record;
     return {...record,checkedAt:0,attemptedAt:0,attempts:0,deferred:false};
   }
   function checkText(row) {
@@ -3252,7 +3231,7 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
     return mergeCandidates([...localCandidates(row,p), ...(savedLookup(row,p)?.candidates || []).filter(c=>c.kind!=='local')],p);
   }
   function setLookup(row,p,candidates,checkedAt,attemptedAt=checkedAt,attempts=0,deferred=false) {
-    row._lookup={...row._lookup,[p]:{key:pairKey(row),candidates,checkedAt,attemptedAt,attempts,engine:3,deferred}};
+    row._lookup={...row._lookup,[p]:{key:pairKey(row),candidates,checkedAt,attemptedAt,attempts,engine:4,deferred}};
   }
   function batchMessage(detail,done=0,total=0) {
     const line=$('resolve-status');line.textContent=detail;line.hidden=!detail;
@@ -3296,13 +3275,15 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
         throw Object.assign(new Error(limited?'Search limit reached.':warning || 'Online lookup is unavailable. Try again later.'),{status:response.status});
       if(!Array.isArray(data.candidates))throw Error('Missing catalogue results.');
       const candidates=mergeCandidates((Array.isArray(data.candidates)?data.candidates:[]).map(c=>({...c,kind:'online'})),p);
-      return {candidates,warning,partial:data.status==='partial'};
+      return {candidates,warning,partial:data.status==='partial',checkReferences:!!data.checkReferences};
     } catch (e) {
       if (control.signal.aborted && !outerSignal?.aborted)
         throw Object.assign(new Error('The online search timed out.'),{youtubeDown:!!options.allowFallback});
       throw e;
     } finally {
       clearTimeout(timer);outerSignal?.removeEventListener('abort',abort);
+      // Cancel any timed-out background catalogue still reading a response.
+      control.abort();
     }
   }
   function findExact(row,p,candidates) {
@@ -3396,7 +3377,7 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
     batch=job;renderTracks();
     let done=0,added=0,paused='',warning='',failures=0,consecutiveErrors=0,limited=false;
     const fallback=new Map();
-    let youtubeDown=false;
+    let youtubeDown=false,outages=0;
     const online=canLookup(), freshAfter=Date.now()-lookupLifetime;
     try {
       for(const [i,group] of groups.entries()) {
@@ -3433,11 +3414,11 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
           const allowFallback=group.p==='youtube' && soundKeys.has(key) && recordings.valid(group.row);
           const alternate=group.p==='soundcloud' && fallback.get(key);
           const skip=allowFallback && youtubeDown;
-          batchMessage((alternate?'YouTube unavailable · SoundCloud fallback':brand[group.p]+' check')+' '+(done+1)+' / '+work.length+' · '+title+
+          batchMessage((alternate?'SoundCloud fallback':brand[group.p]+' check')+' '+(done+1)+' / '+work.length+' · '+title+
             (consecutiveErrors?' · '+plural(consecutiveErrors,'lookup failed','lookups failed'):''),done,work.length);
           let found;
           try {
-            if(!skip)found=await remoteCandidates(group.row,group.p,job.control.signal,{allowFallback,quickSound:!!alternate});
+            if(!skip)found=await remoteCandidates(group.row,group.p,job.control.signal,{allowFallback,quickSound:!!alternate?.deferred});
           }
           catch(e) {
             if(job.control.signal.aborted || job.epoch!==scanEpoch || !canLookup()) break;
@@ -3447,27 +3428,31 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
           if(job.control.signal.aborted || job.epoch!==scanEpoch) break;
           const incomplete=!found || found.partial;
           const deferred=allowFallback && incomplete;
-          if(deferred)fallback.set(key,group);
+          if(deferred)outages++;
           const priorOnline=(group.prior?.candidates || []).filter(c=>c.kind==='online');
           const onlineCandidates=incomplete ? [...(found?.candidates || []),...priorOnline] : found.candidates;
           const merged=mergeCandidates([...group.local,...onlineCandidates],group.p);
           const now=Date.now();
           added+=applyLookup(group,merged,incomplete?0:now,now,incomplete?group.attempts+1:0,deferred);
+          if(allowFallback && (deferred || found?.checkReferences)) {
+            fallback.set(key,{group,merged,deferred,at:now});
+          }
           done++;
           if(found?.warning)warning=found.warning;
           if(!skip)consecutiveErrors=found?0:consecutiveErrors+1;
           // If SoundCloud has no exact match, try independent recording
           // references for a YouTube ID. No extra request to the failed host.
-          if(alternate && youtubeDown && !hosted && !server.lookup && targets(alternate).length &&
+          if(alternate && (youtubeDown || !alternate.deferred) && !hosted && !server.lookup && targets(alternate.group).length &&
              canLookup() && cooldownUntil<=Date.now()) {
             batchMessage('Checking alternate YouTube credits · '+title,done,work.length);
             let backup;
-            try {backup=await remoteCandidates(alternate.row,'youtube',job.control.signal,{metadataOnly:true});}
+            try {backup=await remoteCandidates(alternate.group.row,'youtube',job.control.signal,{metadataOnly:true});}
             catch { /* A supporting catalogue is optional after a completed fallback. */ }
             if(job.control.signal.aborted || job.epoch!==scanEpoch)break;
             if(backup?.candidates.length) {
-              const entries=mergeCandidates([...alternate.local,...(alternate.prior?.candidates || []),...backup.candidates],'youtube');
-              const n=applyLookup(alternate,entries,0,Date.now(),alternate.attempts+1,true);
+              const entries=mergeCandidates([...alternate.merged,...backup.candidates],'youtube');
+              const retry=alternate.deferred;
+              const n=applyLookup(alternate.group,entries,retry?0:alternate.at,Date.now(),retry?alternate.group.attempts+1:0,retry);
               added+=n;
               if(n)consecutiveErrors=0;
             }
@@ -3499,7 +3484,7 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
         const report=[paused || (stopped?'Lookup stopped.':offline?'Offline catalogue checked.':
           incomplete?'Some checks are incomplete. Retry before sending to Cans.':'Lookup finished.'),
           plural(added,'exact link')+' added.',plural(reviewCount,'track')+' to review.'];
-        if(fallback.size)report.push('YouTube unavailable. SoundCloud fallback for '+plural(fallback.size,'recording')+'.');
+        if(fallback.size)report.push((outages?'YouTube catalogue unavailable. ':'')+'SoundCloud fallback for '+plural(fallback.size,'recording')+'.');
         if(!stopped && !paused && !offline && !incomplete && !reviewCount && !core.sourceLinks(tracks()).length)
           report.push('No direct links found. Check the reading order or search a track.');
         if(!stopped && offline && hasLookup())report.push('Online lookup resumes when connected.');

@@ -12,18 +12,29 @@ for(const [,name,src] of html.matchAll(/<script data-component="([^"]+)">([\s\S]
 for(const file of ['catalogue.js','recordings.js'])vm.runInContext(read(file),ctx);
 const m=ctx.TrackRecordings;
 const row={artist:'The Band',title:'All Day (Club Mix)'};
-const track={type:'song',artist:row.artist,title:row.title,videoId:'abcdef12345'};
 const yt='https://www.youtube.com/watch?v=abcdef12345';
+const track={strArtist:row.artist,strTrack:row.title,strMusicVid:yt};
 const sc='https://soundcloud.com/the-band/all-day-club-mix';
 test('recording credits, versions, reversed pairs and competing uploads',()=>{
- const get=(results,r=row)=>m.songCandidates(r,{success:true,results});
+ const get=(results,r=row)=>m.songCandidates(r,{track:results});
  assert.equal(get([track])[0].url,yt);
  assert.equal(get([track])[0].confidence,'exact');
- assert.equal(get([{...track,type:'playlist'}]).length,0);
- assert.equal(get([{...track,videoId:'abc?bad=x'}]).length,0);
- for(const bad of [{title:'All Day'},{artist:'Someone else'},{title:'All Day (Dub Mix)'}])
+ assert.equal(get([track])[0].provider,'TheAudioDB');
+ assert.deepEqual(Array.from(m.songCandidates(row,{track:null})),[]);
+ assert.throws(()=>m.songCandidates(row,{}),/Incomplete/);
+ for(const strMusicVid of ['https://www.youtube.com/playlist?list=abcdef12345','https://youtu.be/abc?bad=x',
+   'https://youtu.be.evil.example/abcdef12345','https://user:pass@youtube.com/watch?v=abcdef12345',
+   'https://youtube.com/watch?v=abcdef12345&v=abcdefghijk','https://www.youtube.com/results?search_query=not-a-recording']){
+   assert.equal(get([{...track,strMusicVid}]).length,0);
+ }
+ for(const strMusicVid of ['https://youtu.be/abcdef12345?t=10','https://music.youtube.com/watch?v=abcdef12345',
+   'https://www.youtube.com/embed/abcdef12345']){
+   const result=get([{...track,strMusicVid},track]);
+   assert.equal(result.length,1);assert.equal(result[0].url,yt);assert.equal(result[0].confidence,'exact');
+ }
+ for(const bad of [{strTrack:'All Day'},{strArtist:'Someone else'},{strTrack:'All Day (Dub Mix)'}])
    assert.ok(get([{...track,...bad}]).every(c=>c.confidence==='review'));
- assert.ok(get([track,{...track,videoId:'abcdefghijk'}]).every(c=>c.confidence==='review'));
+ assert.ok(get([track,{...track,strMusicVid:'https://youtu.be/abcdefghijk'}]).every(c=>c.confidence==='review'));
  const reversed={artist:row.title,title:row.artist};
  assert.ok(get([track],reversed).every(c=>c.confidence==='review'));
  assert.equal(get([track],{...reversed,allowReverse:true})[0].reverse,true);
@@ -62,20 +73,20 @@ test('portable resolver reaches song search with artist/title only and produces 
  const calls=[];
  ctx.fetch=async (url,opts)=>{
   const query=new URL(url);
-  calls.push(query.host);assert.equal(query.searchParams.get('q'),row.artist+' '+row.title);
-  assert.equal(query.searchParams.get('type'),'songs');
+  calls.push(query.host);assert.deepEqual(Object.fromEntries(query.searchParams),{s:row.artist,t:row.title});
+  assert.equal(query.pathname,'/api/v1/json/123/searchtrack.php');
   assert.equal(opts.credentials,'omit');assert.equal(opts.referrerPolicy,'no-referrer');
-  return Response.json({success:true,results:[track]});
+  return Response.json({track:[track]});
  };
  const resp=await ctx.TrackPortableLookup({...row,platform:'youtube',raw:'private',source:'sample.jpeg'},new AbortController().signal);
  assert.equal((await resp.json()).candidates[0].url,yt);
- assert.deepEqual(calls,['ytm.vrma.dev']);
+ assert.deepEqual(calls,['www.theaudiodb.com']);
 });
 
 // Public examples only. A third-party outage must not hold up offline releases.
 if(process.env.GITHUB_ACTIONS==='true' || process.env.SCANNER_LIVE==='1'){
   for(const [service,query] of [
-    ['YouTube Music',read=>m.songs({artist:'Sabrina Carpenter',title:'Espresso'},read)],
+    ['YouTube via TheAudioDB',read=>m.songs({artist:'Sabrina Carpenter',title:'Espresso'},read)],
     ['SoundCloud',read=>m.sound({artist:'Forss',title:'Flickermood'},read)]
   ])test('Live availability · '+service,async t=>{
     let route='no response';

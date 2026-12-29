@@ -13,12 +13,24 @@
     [row?.artist,row?.title].some(value=>/(?:\.{3}|…)\s*$/u.test(value || ''));
   const valid=r=>!clipped(r) && !!fold(r.artist) && !!fold(r.title) && !invalid.test(fold(r.artist)) &&
     !media.test(r.artist+' '+r.title) && r.artist.length<=350 && r.title.length<=350;
-  let nextSearch=0;
-  async function pace(signal){
-    const wait=Math.max(0,nextSearch-Date.now());
-    nextSearch=Date.now()+wait+600;
-    if(wait)await new Promise(ok=>setTimeout(ok,wait));
+  // TheAudioDB's free catalogue allows 30 requests per minute. A provider
+  // cooldown never delays another catalogue or the SoundCloud widget check.
+  let nextSearch=0,blockedUntil=0;
+  function check(signal){
     if(signal?.aborted)throw new DOMException('Stopped','AbortError');
+    if(Date.now()<blockedUntil)throw Object.assign(Error('Catalogue cooling down'),
+      {status:429,retryAfter:Math.ceil((blockedUntil-Date.now())/1000)});
+  }
+  async function pace(signal){
+    check(signal);
+    const wait=Math.max(0,nextSearch-Date.now());
+    nextSearch=Date.now()+wait+2050;
+    if(wait)await new Promise((resolve,reject)=>{
+      function cancel(){clearTimeout(timer);reject(new DOMException('Stopped','AbortError'));}
+      const timer=setTimeout(()=>{signal?.removeEventListener('abort',cancel);resolve();},wait);
+      signal?.addEventListener('abort',cancel,{once:true});
+    });
+    check(signal);
   }
   function direction(row,artist,title) {
     if(!valid(row))return 0;
@@ -26,32 +38,63 @@
     if(row.allowReverse && same(artist,row.title)&&same(title,row.artist))return -1;
     return 0;
   }
+  // Only accept a direct video link from a track record. Discard extraneous
+  // query parameters and pass the canonical link through each app's validator.
+  function videoLink(raw){
+    if(typeof raw!=='string'||/[\s\\\x00-\x1f\x7f]/u.test(raw.trim()))return '';
+    let url;
+    try{url=new URL(raw.trim());}catch{return '';}
+    if(!['http:','https:'].includes(url.protocol)||url.username||url.password||url.port)return '';
+    let id;
+    if(/^(?:www\.)?youtu\.be$/.test(url.hostname))id=url.pathname.slice(1);
+    else if(/^(?:(?:www|m|music)\.)?youtube\.com$/.test(url.hostname)){
+      if(url.pathname==='/watch'&&url.searchParams.getAll('v').length===1)id=url.searchParams.get('v');
+      else id=/^\/embed\/([\w-]{11})$/.exec(url.pathname)?.[1];
+    }
+    if(!id||!/^[\w-]{11}$/.test(id))return '';
+    return root.TrackCore.cleanUrl('https://www.youtube.com/watch?v='+id,'youtube');
+  }
   function songCandidates(row,data) {
-    if(data?.success===false || !Array.isArray(data?.results))throw Error('Music search unavailable');
-    const byID=new Map();
-    for(const song of data.results.slice(0,12)) {
-      if(!song || song.type!=='song' || !/^[\w-]{11}$/.test(song.videoId || '') || typeof song.videoId!=='string')continue;
-      const artist=clean(song.artist),title=clean(song.title);
+    if(data?.track===null)return [];
+    if(!Array.isArray(data?.track))throw Error('Incomplete track lookup');
+    const byURL=new Map();
+    for(const track of data.track) {
+      const url=videoLink(track?.strMusicVid);
+      if(!url)continue;
+      const artist=clean(track.strArtist),title=clean(track.strTrack);
       if(!artist || !title)continue;
       const dir=direction(row,artist,title);
       if(!dir && !same(artist,row.artist) && !same(title,row.title))continue;
-      const hit={platform:'youtube',url:'https://www.youtube.com/watch?v='+song.videoId,
-        artist,title,provider:'YouTube Music via ytm.vrma.dev',confidence:dir?'exact':'review',
-        reverse:dir===-1,evidence:[clean(song.album),clean(song.duration)].filter(Boolean).join(' · ') || 'Music search result'};
-      if(!byID.has(song.videoId)||dir)byID.set(song.videoId,hit);
+      const hit={platform:'youtube',url,artist,title,provider:'TheAudioDB',
+        confidence:dir?'exact':'review',reverse:dir===-1,
+        evidence:dir?'Artist and title match a track with a linked YouTube video.':
+          'Nearby track record. Check the artist and recording version.'};
+      if(!byURL.has(url)||dir)byURL.set(url,hit);
     }
-    const hits=Array.from(byID.values());
+    const hits=Array.from(byURL.values());
     // Never drop the mix name, guess from a title alone or choose between competing versions.
     const exact=hits.filter(c=>c.confidence==='exact');
     if(exact.length>1)for(const c of exact)c.confidence='review';
     return hits.sort((a,b)=>Number(b.confidence==='exact')-Number(a.confidence==='exact')).slice(0,6);
   }
-  async function songs(row,read,signal) {
+  async function songs(row,read,signal,key='123') {
     if(!valid(row))return [];
-    await pace(signal);
-    const url=new URL('https://ytm.vrma.dev/search');
-    url.search=new URLSearchParams({q:clean(row.artist)+' '+clean(row.title),type:'songs'});
-    return songCandidates(row,await read(url.href));
+    const lookup=async(artist,title)=>{
+      await pace(signal);
+      const url=new URL('https://www.theaudiodb.com/api/v1/json/'+encodeURIComponent(key)+'/searchtrack.php');
+      url.search=new URLSearchParams({s:clean(artist),t:clean(title)});
+      try{
+        const data=await read(url.href);
+        check(signal);
+        return songCandidates(row,data);
+      }catch(error){
+        if(error?.status===429)blockedUntil=Date.now()+Math.max(60,Number(error.retryAfter)||0)*1000;
+        throw error;
+      }
+    };
+    const direct=await lookup(row.artist,row.title);
+    if(!direct.length && row.allowReverse && !same(row.artist,row.title))return lookup(row.title,row.artist);
+    return direct;
   }
   // Candidate permalinks are probes only. Accept a link only on a matching
   // SoundCloud response with a real track widget ID and both recording credits.

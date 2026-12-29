@@ -44,7 +44,7 @@
     if (platform === 'soundcloud' && /\/(?:sets|tracks|likes|playlists|followers|reposts|albums|popular-tracks)$/.test(value)) return '';
     return value && pattern.test(value) && root.CansCommands.isRecording(value, platform + '_url') ? value : '';
   }
-  // The bundled Scanner normally supplies this one dependency of TrackRecordings.sound.
+  // Scanner supplies the same URL validator interface in its own window.
   if (!root.TrackCore) root.TrackCore = {cleanUrl};
   recordings.indexArtists(catalogue);
   const indexes = {youtube:new Map(), soundcloud:new Map()};
@@ -81,14 +81,24 @@
   async function read(url, signal) {
     check(signal);
     const request = new AbortController();
+    // A stalled transport or JSON reader may ignore abort. Bound both stages.
+    const stopped = new Promise((_, reject) => request.signal.addEventListener('abort',
+      () => reject(new DOMException('Lookup stopped', 'AbortError')), {once:true}));
     const cancel = () => request.abort();
     const timer = setTimeout(cancel, 6500);
     signal?.addEventListener('abort', cancel, {once:true});
     try {
-      const response = await fetch(url, {signal:request.signal, credentials:'omit', referrerPolicy:'no-referrer',
-        redirect:'error', cache:'no-store', headers:{Accept:'application/json'}});
-      if (!response.ok) throw Object.assign(Error('Unavailable'), {status:response.status});
-      return await response.json();
+      const response = await Promise.race([stopped, fetch(url, {
+        signal:request.signal, credentials:'omit', referrerPolicy:'no-referrer',
+        redirect:'error', cache:'no-store', headers:{Accept:'application/json'}
+      })]);
+      if (!response.ok) {
+        const retry = response.headers?.get('Retry-After') || '';
+        const seconds = /^\d+$/.test(retry) ? Number(retry) : (Date.parse(retry) - Date.now()) / 1000;
+        throw Object.assign(Error('Unavailable'), {status:response.status,
+          retryAfter:Number.isFinite(seconds) ? Math.max(0, Math.ceil(seconds)) : 0});
+      }
+      return await Promise.race([stopped, response.json()]);
     } finally {
       clearTimeout(timer);
       signal?.removeEventListener('abort', cancel);
@@ -105,11 +115,14 @@
     progress();
     for (const row of pending) {
       check(signal);
+      if (!eligible(row)) { state.done++; progress(); continue; }
       const pair = {artist:row.artist.trim(), title:row.title.trim()};
+      const unchanged = () => eligible(row) && row.artist.trim() === pair.artist && row.title.trim() === pair.title;
       const key = (youtubeOnly ? 'video:' : 'audio:') + keys(pair)[0];
       let result = confirmed.get(key);
       if (!result && !missed.has(key)) {
         for (const platform of youtubeOnly ? ['youtube'] : ['youtube','soundcloud']) {
+          if (!unchanged()) break;
           if (failures[platform] >= 2) continue;
           const query = platform === 'youtube' ? recordings.songs : recordings.sound;
           try {
@@ -118,7 +131,7 @@
             failures[platform] = 0;
             const exact = hits.filter(hit => hit.confidence === 'exact' && cleanUrl(hit.url, platform));
             if (exact.length === 1) {
-              result = {url:exact[0].url, via:platform === 'youtube' ? 'YouTube Music' : 'SoundCloud'};
+              result = {url:exact[0].url, via:exact[0].provider};
               if (confirmed.size >= 400) confirmed.delete(confirmed.keys().next().value);
               confirmed.set(key, result);
               break;
@@ -126,13 +139,15 @@
           } catch (error) {
             check(signal);
             state.errors++;
-            failures[platform] += [401,403,429].includes(error.status) || (platform==='youtube' && error.status>=500) ? 2 : 1;
+            // One unavailable video catalogue must not cost one timeout per song.
+            const unavailable = !error.status || error.status >= 500 || error.status === 408;
+            failures[platform] += [401,403,429].includes(error.status) || (platform==='youtube' && unavailable) ? 2 : 1;
           }
         }
         if (!result) missed.add(key);
       }
       check(signal);
-      if (result && !row.url) Object.assign(row, result);
+      if (result && unchanged()) Object.assign(row, result);
       state.done++;
       progress();
     }

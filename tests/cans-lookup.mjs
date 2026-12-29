@@ -7,10 +7,11 @@ const read = path => readFileSync(new URL('../docs/apps/' + path, import.meta.ur
 const site = 'https://soundcloud.com/act/';
 const yt = 'https://www.youtube.com/watch?v=12345678901';
 const pair = {artist:'Act', title:'A Song'};
-const song = {...pair, type:'song', videoId:'12345678901'};
-function load(catalogue = [], fetch) {
+const song = {strArtist:pair.artist, strTrack:pair.title, strMusicVid:yt};
+const host = 'www.theaudiodb.com';
+function load(catalogue = [], fetch, timer = setTimeout) {
   const context = vm.createContext({
-    URL, URLSearchParams, DOMException, setTimeout, clearTimeout, AbortController, fetch, TrackPublic:catalogue
+    URL, URLSearchParams, DOMException, setTimeout:timer, clearTimeout, AbortController, fetch, TrackPublic:catalogue
   });
   for (const file of ['cans/command-builder.js','scan/recordings.js','cans/lookup.js'])
     vm.runInContext(read(file), context);
@@ -46,7 +47,7 @@ test('only artist/title are sent. Duplicates, resolved rows and private text nee
   const calls = [], progress = [];
   const m = load([], async (url, options) => {
     calls.push([url,options]);
-    return Response.json({results:[song]});
+    return Response.json({track:[song]});
   });
   const invalid = ['https://example.org/a', 'secret_token=s-secret', 'On My iPad/folder',
     'clip.m4a', 'someone@example.org', 'private.jpg', 'www.example.org', 's-abcdefghi', ''];
@@ -56,11 +57,11 @@ test('only artist/title are sent. Duplicates, resolved rows and private text nee
   assert.deepEqual({...result},{done:2,total:2,errors:0});
   assert.deepEqual(progress.map(p=>p.done),[0,1,2]);
   assert.deepEqual(rows.slice(0,3).map(r=>r.url),[yt,yt,site+'saved']);
-  assert.equal(rows[0].via,'YouTube Music');
+  assert.equal(rows[0].via,'TheAudioDB');
   await m.search([{...pair}]);
   assert.equal(calls.length,1);
   const [[url,options]] = calls;
-  assert.equal(url,'https://ytm.vrma.dev/search?q=Act+A+Song&type=songs');
+  assert.equal(url,'https://www.theaudiodb.com/api/v1/json/123/searchtrack.php?s=Act&t=A+Song');
   assert.equal(options.credentials,'omit');
   assert.equal(options.referrerPolicy,'no-referrer');
   assert.equal(options.redirect,'error');
@@ -70,7 +71,7 @@ test('competing results never auto-select. SoundCloud fallback requires a verifi
   const calls = [];
   const m = load([], async url => {
     calls.push(url);
-    if (url.includes('ytm.vrma.dev')) return Response.json({results:[song,{...song,videoId:'abcdefghijk'}]});
+    if (new URL(url).hostname===host) return Response.json({track:[song,{...song,strMusicVid:'https://www.youtube.com/watch?v=abcdefghijk'}]});
     return Response.json({provider_name:'SoundCloud',type:'rich',title:'A Song by Act',author_name:'Act',
       html:'<iframe src="https://w.soundcloud.com/player/?url=https%3A%2F%2Fapi.soundcloud.com%2Ftracks%2F123&foo"></iframe>'});
   });
@@ -92,7 +93,7 @@ test('cancel stops the current request, including any fallback. Service outages 
     calls++;
     control.abort();
     assert.ok(options.signal.aborted);
-    return Response.json({results:[song]});
+    return Response.json({track:[song]});
   });
   const row = {...pair};
   await assert.rejects(m.search([row],{signal:control.signal}), {name:'AbortError'});
@@ -104,16 +105,65 @@ test('cancel stops the current request, including any fallback. Service outages 
   assert.equal(calls,3);
 });
 
-test('YouTube 500 switches the remaining audio rows to SoundCloud without retrying the failing host',async()=>{
+test('TheAudioDB 500 switches the remaining audio rows to SoundCloud without retrying the failing host',async()=>{
   const hosts=[];
   const m=load([],async url=>{
     hosts.push(new URL(url).hostname);
-    return new Response(null,{status:url.includes('ytm.vrma.dev')?500:404});
+    return new Response(null,{status:new URL(url).hostname===host?500:404});
   });
   const rows=[pair,{...pair,title:'Second'}].map(r=>({...r}));
   const state=await m.search(rows);
-  assert.deepEqual(hosts,['ytm.vrma.dev','soundcloud.com','soundcloud.com']);
+  assert.deepEqual(hosts,[host,'soundcloud.com','soundcloud.com']);
   assert.equal(state.done,2);
   assert.equal(state.errors,1);
   assert.ok(rows.every(r=>!r.url));
+});
+
+test('video mode accepts exact YouTube links and never substitutes audio on a miss or outage',async()=>{
+  for (const [response, expected, errors] of [
+    [Response.json({track:[song]}),yt,0],
+    [Response.json({track:null}),undefined,0],
+    [Response.json({track:[{...song,strTrack:'A Song (Live)'}]}),undefined,0],
+    [new Response(null,{status:500}),undefined,1]
+  ]) {
+    const hosts=[];
+    const m=load([],async url=>{hosts.push(new URL(url).hostname);return response});
+    const row={...pair};
+    const state=await m.search([row],{youtubeOnly:true});
+    assert.equal(row.url,expected);
+    assert.equal(state.errors,errors);
+    assert.deepEqual(hosts,[host]);
+  }
+});
+
+test('a network failure or stalled video lookup falls back once per credit without hanging', {timeout:1500},async()=>{
+  for(const fail of [()=>{throw TypeError('No network')},()=>new Promise(()=>{}),
+    ()=>({ok:true,json:()=>new Promise(()=>{})})]){
+    const hosts=[];
+    const m=load([],async url=>{
+      const name=new URL(url).hostname;
+      hosts.push(name);
+      if(name===host)return fail();
+      return new Response(null,{status:404});
+    },cb=>setTimeout(cb,5));
+    const state=await m.search([{...pair},{...pair,title:'Second'}]);
+    assert.deepEqual(hosts,[host,'soundcloud.com','soundcloud.com']);
+    assert.deepEqual({...state},{done:2,total:2,errors:1});
+  }
+});
+
+test('a late response cannot replace edits or send a new private row',async()=>{
+  const first={...pair},second={...pair,title:'Second'};
+  let count=0;
+  const m=load([],async()=>{
+    count++;
+    first.title='Revised';
+    second.private=true;
+    return Response.json({track:[song]});
+  });
+  const state=await m.search([first,second]);
+  assert.equal(count,1);
+  assert.equal(first.url,undefined);
+  assert.equal(second.url,undefined);
+  assert.equal(state.done,2);
 });

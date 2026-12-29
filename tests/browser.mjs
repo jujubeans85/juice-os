@@ -121,8 +121,9 @@ async function browserTest(){
   cans.fetch=async address=>{
     const url=new URL(address);
     requests.push(url.href);
-    if(url.hostname==='ytm.vrma.dev')return cans.Response.json({results:url.searchParams.get('q')==='Example First'
-      ? [{artist:'Example',title:'First',type:'song',videoId:'12345678901'}] : []});
+    if(url.hostname==='www.theaudiodb.com')return cans.Response.json({
+      track:url.searchParams.get('s')==='Example' && url.searchParams.get('t')==='First'
+        ? [{strArtist:'Example',strTrack:'First',strMusicVid:'https://www.youtube.com/watch?v=12345678901'}] : null});
     if(url.hostname==='soundcloud.com' && url.searchParams.get('url')==='https://soundcloud.com/example/second')
       return cans.Response.json({type:'rich',provider_name:'SoundCloud',author_name:'Example',title:'Second by Example',
         html:'<iframe src="https://w.soundcloud.com/player/?url=https%3A%2F%2Fapi.soundcloud.com%2Ftracks%2F123&x"></iframe>'});
@@ -279,13 +280,13 @@ async function browserTest(){
   const reopened=current().defaultView;
   reopened.confirm=()=>true;
   inner('new-scan').click();
-  // The actual portable resolver sees a down YouTube Music service and a
+  // The actual portable resolver sees a failed YouTube catalogue request and a
   // matching SoundCloud widget. No traffic leaves this browser test.
   const called=[];
   reopened.fetch=async url=>{
     const host=new URL(url).hostname;
     called.push(host);
-    if(host==='ytm.vrma.dev')return new reopened.Response(null,{status:500});
+    if(host==='www.theaudiodb.com')return new reopened.Response(null,{status:500});
     if(host!=='soundcloud.com')throw Error('Unexpected secondary request');
     return reopened.Response.json({provider_name:'SoundCloud',type:'rich',title:'Moon by Silts',author_name:'Silts',
       html:'<iframe src="https://w.soundcloud.com/player/?url=https%3A%2F%2Fapi.soundcloud.com%2Ftracks%2F123&foo"></iframe>'});
@@ -294,7 +295,7 @@ async function browserTest(){
   inner('source-text').value='Artist: Silts\nTrack: Moon';
   inner('source-form').requestSubmit();
   await waitFor('Two lines and HTTP 500 to verified SoundCloud handoff',()=>inner('source-url')?.value==='https://soundcloud.com/silts/moon');
-  check(called.join(',')==='ytm.vrma.dev,soundcloud.com','incorrect fallback route');
+  check(called.join(',')==='www.theaudiodb.com,soundcloud.com','incorrect fallback route');
   await home();
   await open('scan',()=>inner('track-count')?.textContent==='01');
   const manual=current().defaultView;
