@@ -81,6 +81,7 @@ test('quoted, non-ASCII and adversarial titles stay inert and local file survive
   assert.equal(result.clipboard,'');
   assert.equal(result.queries[0],'ytsearch5:'+artist+' '+title);
   assert.match(result.stdout,/Unresolved rows 2/);
-  assert.throws(()=>command([]),/200/);
-  assert.throws(()=>command(Array(201).fill({artist,title})),/200/);
+  assert.throws(()=>command([]),/250/);
+  assert.doesNotThrow(()=>command(Array(250).fill({artist,title})));
+  assert.throws(()=>command(Array(251).fill({artist,title})),/250/);
 });

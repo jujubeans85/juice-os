@@ -19,6 +19,7 @@ function scanner(autoCans=true){
     navigator:{onLine:true},TrackPortableLookup:()=>assert.fail('Unexpected external lookup')});
   ctx.window=ctx;
   vm.runInContext(scripts['track-core.js'],ctx);
+  vm.runInContext(scripts['command-builder.js'],ctx);
   vm.runInContext(read('recordings.js'),ctx);
   // Exercise the actual controller and packet builder without starting the page UI.
   vm.runInContext(scripts['app.js'].replace('  setup();',`
@@ -92,6 +93,19 @@ for(const auto of [false,true])test((auto?'automatic':'manual')+' handoff keeps 
   assert.equal(packet.type,'juice:links');
   assert.deepEqual(Array.from(packet.rows,r=>r.url),[link,'']);
   assert.equal(packet.rows[1].title,row.title);
+});
+
+test('Scanner holds 251 rows and hands off all 250 in order after correction',()=>{
+  const scan=scanner();
+  for(let i=1;i<=250;i++)scan.rows.push({artist:'Act',title:'Title '+i,
+    youtube:'https://www.youtube.com/watch?v='+String(i).padStart(11,'0')});
+  held(scan);
+  assert.match(scan.button.textContent,/250/);
+  scan.rows.pop();
+  scan.deliver();
+  assert.equal(scan.messages.length,1);
+  assert.equal(scan.messages[0].rows.length,250);
+  assert.deepEqual(Array.from(scan.messages[0].links),scan.rows.map(row=>row.youtube));
 });
 
 test('completed searches with zero links preserve every row for Cans review',()=>{

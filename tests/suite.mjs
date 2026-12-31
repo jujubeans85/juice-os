@@ -79,11 +79,14 @@ test('only the active registered child can hand off links or a recording',()=>{
  const scan=registry.find(a=>a.id==='scan');
  assert.throws(()=>mount(area,{...scan},null,open,notice));
  const stop=mount(area,scan,null,open,notice);
- const urls=['https://soundcloud.com/example/track','https://www.youtube.com/watch?v=abcdefghijk'];
+ const urls=Array.from({length:250},(_,i)=>'https://soundcloud.com/example/track-'+i);
+ const rows=urls.map(url=>({artist:'Act',title:'Test',url}));
  for(const link of ['file:///a','javascript:alert(1)','https://user@example.com/','https://a.example/\nnext'])assert.ok(!validLinks([link]));
- assert.ok(!validLinks(Array(201).fill(urls[0])));
+ assert.ok(validLinks(urls));
+ assert.ok(!validLinks(Array(251).fill(urls[0])));
  const send=(source,origin,data)=>listeners.forEach(f=>f({origin,source,data}));
- const sender=area.f.contentWindow,msg={type:'juice:links',links:urls};
+ const sender=area.f.contentWindow,msg={type:'juice:links',links:urls,rows};
+ send(sender,origin,{...msg,rows:[...rows,{artist:'Act',title:'One too many',url:''}]});
  send({},origin,msg);send(sender,'null',msg);send(sender,origin,{type:'juice:track',bytes:new ArrayBuffer(3)});
  assert.equal(jump.length,0);send(sender,origin,msg);send(sender,origin,msg);stop();
  assert.equal(jump.length,1);assert.equal(jump[0].id,'cans');assert.equal(listeners.size,0);
@@ -92,5 +95,6 @@ test('only the active registered child can hand off links or a recording',()=>{
  for(let i=0;i<2;i++)send(area.f.contentWindow,origin,{type:'juice:cans-ready'});
  assert.equal(deliveries.length,1);assert.equal(deliveries[0].to,origin);
  assert.deepEqual(deliveries[0].data.links,urls);
+ assert.deepEqual(deliveries[0].data.rows,rows);
  done();
 });

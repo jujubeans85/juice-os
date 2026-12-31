@@ -57,7 +57,7 @@ test('ordinary CSV, tab lists and existing error handling still work', () => {
   assert.deepEqual(cans.csvRows('title,url\nEmpty,'), [{artist:'', title:'Empty', url:''}]);
   assert.throws(() => cans.csv('title,url\n,'), /No recording links/);
   assert.throws(() => cans.csv('x'.repeat(2000001)), /2 MB/);
-  assert.throws(() => cans.csv('https://example.org/a\n'.repeat(201)), /200 links/);
+  assert.throws(() => cans.csv('https://example.org/a\n'.repeat(251)), /250 links/);
 });
 
 test('partial headers and quoted metadata retain gaps and order, with no source or raw text', () => {
@@ -75,7 +75,7 @@ test('partial headers and quoted metadata retain gaps and order, with no source 
     [{artist:'Band, Singer',title:'Title',url:''}]);
   assert.deepEqual(cans.csvRows('artist,title\nExample,Demo\nExample,Demo'),
     Array(2).fill({artist:'Example',title:'Demo',url:''}));
-  assert.throws(() => cans.csvRows('artist,title\n' + 'Act,Track\n'.repeat(201)), /200/);
+  assert.throws(() => cans.csvRows('artist,title\n' + 'Act,Track\n'.repeat(251)), /250/);
 });
 
 test('choose one recording in Scanner order, honour the selected service and keep legacy URL exports', () => {

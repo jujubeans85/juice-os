@@ -5,6 +5,7 @@
   const el = id => document.getElementById(id);
   const cmds = root.CansCommands, lookup = root.CansLookup;
   const input = el('source-url'), pair = el('pair-csv'), panel = el('csv-panel');
+  const pasteHint = `https://…\nhttps://…\nPaste up to ${cmds.MAX_URLS} links here`;
   const auto = () => el('auto-find').checked && !el('playlist-mode').checked;
   const missing = row => !row.url && lookup.eligible(row);
   const linkRows = urls => urls.map(url => ({artist:'', title:'', url}));
@@ -31,7 +32,7 @@
     stop();
     input.value = original;
     input.readOnly = false;
-    input.placeholder = 'https://…\nhttps://…\nPaste up to 200 links here';
+    input.placeholder = pasteHint;
     el('url-label').textContent = 'Or paste full URLs, one per line';
     panel.hidden = true;
     el('csv-rows').replaceChildren();
@@ -147,7 +148,7 @@
     const base = groups.length ? prefix : linkRows(input.value.trim() ? cmds.urls(input.value) : []);
     const separate = parsed.some(r => r.paired) ? cmds.csvRows(text, {pair:false}) : parsed;
     if (base.length + rows.length + (pair.checked ? parsed : separate).length > cmds.MAX_URLS)
-      throw Error('Up to 200 tracks per batch. Clear the current import or split the list.');
+      throw Error(`Up to ${cmds.MAX_URLS} tracks per batch. Clear the current import or split the list.`);
     if (!groups.length) { original = input.value; prefix = base; }
     groups.push({joined:parsed, separate});
     rebuild();
@@ -179,6 +180,8 @@
     rebuild();
   }
   function init(refresh, video) {
+    input.placeholder = pasteHint;
+    el('batch-intro').textContent = `Up to ${cmds.MAX_URLS} tracks. No links needed.`;
     update = refresh;
     isVideo = video;
     el('retry-lookup').onclick = () => {
@@ -191,7 +194,7 @@
     pair.onchange = () => {
       if (allTracks().length + prefix.length > cmds.MAX_URLS) {
         pair.checked = !pair.checked;
-        el('csv-status').textContent = 'This layout would exceed 200 tracks. Split the batch first.';
+        el('csv-status').textContent = `This layout would exceed ${cmds.MAX_URLS} tracks. Split the batch first.`;
         return;
       }
       rebuild();

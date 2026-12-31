@@ -22,7 +22,7 @@ function scanner(fetch,tracks=[demo],filter='all') {
     localStorage:{setItem(){}},location:{origin:'https://example.invalid'},
     fetch:(url,options)=>{urls.push(new URL(url).hostname);return fetch(new URL(url),options);}});
   ctx.window=ctx;
-  for(const file of ['track-core.js','portable-lookup.js'])vm.runInContext(scripts[file],ctx);
+  for(const file of ['track-core.js','portable-lookup.js','command-builder.js'])vm.runInContext(scripts[file],ctx);
   vm.runInContext(read('recordings.js'),ctx);
   // Use the production scheduler's lookup, packet and handoff paths, replacing only painting.
   vm.runInContext(scripts['app.js'].replace('  setup();',`

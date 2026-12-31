@@ -1,8 +1,9 @@
 // Same-origin access is restricted to the built-in registry. File imports use runner.js.
 (() => {
  'use strict';
+ const MAX_CANS_ROWS=250;
  function validLinks(list){
-  return Array.isArray(list)&&list.length>0&&list.length<=200&&list.every(s=>{
+  return Array.isArray(list)&&list.length>0&&list.length<=MAX_CANS_ROWS&&list.every(s=>{
    if(typeof s!=='string'||s.length>8192||/[\s\x00-\x1f\x7f]/.test(s))return false;
    try{
     const u=new URL(s);
@@ -14,7 +15,7 @@
   if(!packet)return false;
   const {links,rows}=packet;
   if(rows===undefined)return validLinks(links);
-  if(!Array.isArray(rows)||!rows.length||rows.length>200||!Array.isArray(links)||
+  if(!Array.isArray(rows)||!rows.length||rows.length>MAX_CANS_ROWS||!Array.isArray(links)||
      (links.length && !validLinks(links)))return false;
   const ordered=new Set();
   for(const row of rows){
@@ -44,7 +45,7 @@
    try{if(frame.contentWindow.location.pathname!==url.pathname)return}catch{return}
    const {type,links,rows,bytes}=e.data;
    if(app.id==='scan'&&type==='juice:links'){
-    if(!validPacket({links,rows}))return notice('Check the Scanner batch. Cans takes up to 200 rows.');
+    if(!validPacket({links,rows}))return notice('Check the Scanner batch. Cans takes up to '+MAX_CANS_ROWS+' rows.');
     leaving=true;open('cans',{links,rows});
    }else if(app.id==='beeps'&&type==='juice:track'&&bytes instanceof ArrayBuffer&&bytes.byteLength&&bytes.byteLength<=12000000){
     leaving=true;open('brush',{bytes});

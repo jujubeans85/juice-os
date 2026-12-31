@@ -1,4 +1,4 @@
-window.JUICE_REV="30287b0d54a659cb";
+window.JUICE_REV="c3c304d11719366c";
 // One scheduler per window. Only timestamps and cadence survive a restart.
 // The worker coalesces overlapping cache scans from different windows.
 (() => {

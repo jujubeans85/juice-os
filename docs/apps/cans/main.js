@@ -344,9 +344,9 @@ function showScannerRows(rows) {
 window.addEventListener('message', event=>{
   if(parent===window || event.source!==parent || event.origin!==location.origin || event.data?.type!=='juice:batch')return;
   const links=event.data.links;
-  if(!Array.isArray(links)||links.length>200||links.some(x=>typeof x!=='string'||/\s/.test(x)))return;
+  if(!Array.isArray(links)||links.length>CansCommands.MAX_URLS||links.some(x=>typeof x!=='string'||/\s/.test(x)))return;
   const rows=event.data.rows;
-  if(Array.isArray(rows)&&rows.length && rows.length<=200)showScannerRows(rows);
+  if(Array.isArray(rows)&&rows.length && rows.length<=CansCommands.MAX_URLS)showScannerRows(rows);
   if(!links.length)return;
   const next=[sourceInput.value.trim(),...links].filter(Boolean).join('\n');
   const batch=CansCommands.inspect(next);

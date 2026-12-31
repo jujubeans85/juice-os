@@ -1,7 +1,7 @@
 'use strict';
 
 // The revision and SHA-256 digests are generated from the actual release files.
-const revision = '30287b0d54a659cb';
+const revision = 'c3c304d11719366c';
 const assets = {
   "acorn.js": "b0a219e5345e4172cbee60f370ff882dfd3fe6b77f1df82e91bde78b119f7a9c",
   "apps/beeps/index.html": "74fe447227850d4b21922af3c24103f320ab5a44b77b6b366d15679eb03f8d87",
@@ -46,16 +46,16 @@ const assets = {
   "apps/brush/working.css": "7dfe9ffc071e0d886a6d7fea223a29a88269e8b9f3a3630aa91c98813a8120e5",
   "apps/brush/working.js": "df3658bf43c15ae4a3bbc6b79bdd678f0aac812b540dad91ef49959afdd27e8f",
   "apps/cans/assets/IMG_0511.jpeg": "796b165e7591726de41b8a29e6938c037fa9540894c94bf6aeefff6360b190be",
-  "apps/cans/command-builder.js": "44eddf03b45c1cec945d29d535a628b73b5b5ac2e0f49d4309bfb27579180f0e",
-  "apps/cans/csv-batch.js": "48ed7a7e4f9f81f21769a55209f7c5f6ddd75456ce125fc165cb36b8490ddc8b",
-  "apps/cans/find-recordings.js": "a38d71d5cf385741d878bbd92ade190f5b620b3bf0c9a1211c6feb9d486750d9",
+  "apps/cans/command-builder.js": "24e161aa31a755f16cd4aa32fdb03fb10afcad08689dd0d09ab32e8130af6d2d",
+  "apps/cans/csv-batch.js": "68861a38acc8f1efe0af2d80b866f4d61be3f7c6700bd98bfb9e8724a948dda1",
+  "apps/cans/find-recordings.js": "2e76e5cafc1fe15242771d90951bfc05a5982a85814eb181b89690174517f3da",
   "apps/cans/health.js": "16df4eb856dceccb10dab2d84bcb68332ca207f2e348080aa8355835ca98db33",
   "apps/cans/identity/icon-180.png": "69ea6d32f1a6aa1b3ea6f388a168c3f55f850d91bd52701cb37c933edda7970b",
   "apps/cans/identity/icon.svg": "62b4ae899d230f1f2b190d27205a587c9a2a7d87e252baab68c2e54df780fea4",
   "apps/cans/identity/identity.css": "1be7c1a537045e47886919e36c4dfee5f2666e07ba0aa8b78a0279bd75498f43",
-  "apps/cans/index.html": "24f3e062ecfa13167936cf8fc8726825f9ac4e074fb4e8aaf1af7d23c7a2af0d",
+  "apps/cans/index.html": "063bb9cff397f1e47845cd4294e9a0058e5f140219178c81d6177095f8f90cc9",
   "apps/cans/lookup.js": "8d02a7bb831c53b0d44de4b3cb2f243ff0c91d1de0fa31f1660bc93b2c67718f",
-  "apps/cans/main.js": "f47cdfe57456190fda326099301d4357d4db60960585916bf3128167ec4815b5",
+  "apps/cans/main.js": "840f3facb5e272b15110d1612cdecf5ced42d7f5336896130a918c2898259c86",
   "apps/cans/prompt-v3.1.js": "7ff81e5932799c1f3db46601fef287c3f867ded2eee3f7880e9f4082896781a6",
   "apps/cans/prompt-v3.css": "1d7a5dbcef56f956044a050d0f2f0336b6917269533a3051537fbb56918de51e",
   "apps/cans/prompt.html": "f379aa22dd332e96bc2d1c014dbaa6a5a5c8242911647d285cd626074d826afd",
@@ -80,7 +80,7 @@ const assets = {
   "apps/scan/apple-touch-icon.png": "899541cf9e900c43080e57022a48a173812a81c02b11d9b583e54f68831b452f",
   "apps/scan/catalogue.js": "5296fc3682a0c5cfef6485873ade9577717849a14c6a68b1637cc69ca1476288",
   "apps/scan/icon-192.png": "cb98355c3916cadfcef99960ae317f45f31a26bfa472706cf96a1c473d6a77b5",
-  "apps/scan/index.html": "3c6620a6bc43d2e50d743572e7c6367bf4324523e9031648e919a7869ff1337e",
+  "apps/scan/index.html": "9847a52bb7ec7a039789e3cd252ca137de7ef0691e7d215e25b240f4e6a72325",
   "apps/scan/pairing.js": "b2f15aea8af5e24b50cf699fbfa5184b8c4cefd69f1af40f766488479664d0b7",
   "apps/scan/recordings.js": "83d16554c803e3369c1373c641413358810f71a4f327f0071db4945e5d0fb9cd",
   "bundle.js": "1eb7e78ef3b7fa8ecb2fa1852710f4ec3b87080aa2185f99b95416026b4623d9",
@@ -112,8 +112,8 @@ const assets = {
   "runner.js": "837aa18ff67deff54dcd5d4fe75232bba8861828e0ccba8b0525c41916399c5c",
   "studio.css": "84764f782e2dde2445419195d9ffd32ecee2c98e0b36f793b3ef4ad5889a9c50",
   "studio.js": "4fc8aaeb4b57056845f268ba073ca8f2146711b235137f50130345393d3e91a8",
-  "suite.js": "c2954673f5dd6a38f4bacab02d0de15c5dc116359ca471fc1ca21dfa0012b078",
-  "offline.js": "63a3ffb6f4fabf29061b3bd781c853e0b80d48237668ef2c31389b381a1ac017"
+  "suite.js": "1551439f843780617b3b1c19d9bb1b4e1cfecd80a5b71f861f591ea998284866",
+  "offline.js": "48fef39228777402dc5e5eee10bfff5ebe21ca896ebdf950ce4efd9c05d47566"
 };
 const files = Object.keys(assets);
 const scope = self.registration.scope;

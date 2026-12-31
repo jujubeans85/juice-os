@@ -1,7 +1,7 @@
 /* Cans batch command builder. Media downloads run in a-Shell, not the browser. */
 (function (root) {
   'use strict';
-  const MAX_URLS = 200;
+  const MAX_URLS = 250;
   function cleanUrl(value) {
     const raw = String(value || '').trim();
     if (!raw || /[\x00-\x20\x7f]/.test(raw)) throw new Error('Use a complete web link, without spaces.');
@@ -104,7 +104,7 @@ def check_player():
       }
     }
     for (const url of pending.keys()) enqueue(url, ['', '']);
-    if (jobs.length > MAX_URLS) throw new Error('Use up to 200 tracks including searches.');
+    if (jobs.length > MAX_URLS) throw new Error(`Use up to ${MAX_URLS} tracks including searches.`);
     if (!jobs.length) throw new Error(!search && orderedRows?.length
       ? 'Turn on Auto-find and turn off whole playlists to search by artist and title.'
       : 'Paste a link or import artist and title credits.');
@@ -375,7 +375,7 @@ if failed or unmatched:
     let cols;
     const add = (artist, title, url, source, hidden = false) => {
       if (!title && !artist && !url) return;
-      if (rows.length >= MAX_URLS) throw Error('Use up to 200 links or tracks per batch.');
+      if (rows.length >= MAX_URLS) throw Error(`Use up to ${MAX_URLS} links or tracks per batch.`);
       const row = {artist, title, url};
       if (hidden) row.private = true;
       rows.push(row);

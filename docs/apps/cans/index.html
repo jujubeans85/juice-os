@@ -33,7 +33,7 @@
   <section class="sign sign-mid launcher-card" aria-label="Drop link here">
     <span class="kicker">STEP 1 + 2 + 3</span>
     <h2>DROP YOUR BATCH</h2>
-    <p id="batch-intro">Up to 200 tracks. No links needed.</p>
+    <p id="batch-intro">No links needed.</p>
     <details id="health">
       <summary>a-Shell health <span id="health-due"></span></summary>
       <p>Each new batch checks local package versions before it starts. Only a-Shell sees the results. Batches never install updates.</p>
@@ -99,8 +99,8 @@
       </dialog>
     </section>
     <label for="source-url" id="url-label" class="helper-note input-label">Or paste full URLs, one per line</label>
-    <textarea aria-describedby="batch-status batch-errors" id="source-url" wrap="off" style="white-space:pre;overflow-x:auto" rows="8" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="https://…&#10;https://…&#10;Paste up to 200 links here"></textarea>
-    <p id="batch-status" class="helper-note batch-status" role="status">0 / 200 links · ready for your batch</p>
+    <textarea aria-describedby="batch-status batch-errors" id="source-url" wrap="off" style="white-space:pre;overflow-x:auto" rows="8" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="https://…&#10;https://…"></textarea>
+    <p id="batch-status" class="helper-note batch-status" role="status"></p>
     <pre id="batch-errors" class="batch-errors" hidden></pre>
 
     <label class="helper-note"><input id="playlist-mode" type="checkbox"> Include whole playlists</label>
@@ -185,13 +185,13 @@ If shell gets weird, cancel and return to prompt before pasting again</code>
 <div role="status" class="toast" id="toast">ready</div>
 
 <script src="health.js?v=20261224-health"></script>
-<script src="command-builder.js?v=20261224-health"></script>
-<script src="find-recordings.js?v=20261220-auto"></script>
+<script src="command-builder.js?v=20261231-batch"></script>
+<script src="find-recordings.js?v=20261231-batch"></script>
 <script src="../scan/catalogue.js"></script>
 <script src="../scan/recordings.js"></script>
 <script src="lookup.js?v=20261223-csv"></script>
-<script src="csv-batch.js?v=20261223-csv"></script>
-<script src="main.js?v=20261224-health"></script>
+<script src="csv-batch.js?v=20261231-batch"></script>
+<script src="main.js?v=20261231-batch"></script>
 </body>
 </html>
 

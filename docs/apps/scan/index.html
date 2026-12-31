@@ -2506,7 +2506,7 @@ window.TrackPortableLookup = async function (track, signal, options={}) {
 /* Cans batch command builder. Media downloads run in a-Shell, not the browser. */
 (function (root) {
   'use strict';
-  const MAX_URLS = 200;
+  const MAX_URLS = 250;
   function cleanUrl(value) {
     const raw = String(value || '').trim();
     if (!raw || /[\x00-\x20\x7f]/.test(raw)) throw new Error('Use a complete web link, without spaces.');
@@ -2695,7 +2695,7 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
     if(batch || autoPending)return 'Matching tracks…';
     if(state.sources.some(s=>s.phase==='error'))return 'Review unread images';
     if(state.sources.some(needsOrderCheck))return 'Check reading order first';
-    if(rows.length>200)return 'Split into batches of 200';
+    if(rows.length>CansCommands.MAX_URLS)return 'Split into batches of '+CansCommands.MAX_URLS;
     if(uncheckedRows(rows))return canLookup()?'Matching incomplete':'Waiting for connection';
     return '';
   }
@@ -3042,7 +3042,7 @@ window.TrackSampleURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABWQAAAEYCAI
     renderHandoff(rows);
     $('links-summary').textContent=plural(links.length,'clean link')+' · '+plural(missing,'track')+' without a link';
     if(overlap) $('links-summary').textContent+=' · '+plural(overlap,'overlap')+' skipped';
-    if(links.length>200) $('links-summary').textContent+=' · Send to Juice Cans in batches of 200.';
+    if(rows.length>CansCommands.MAX_URLS) $('links-summary').textContent+=' · Send to Juice Cans in batches of '+CansCommands.MAX_URLS+'.';
     const list=$('clean-links');
     // Keep a focused link in place while other tracks are being resolved.
     const current=new Map(Array.from(list.children,item=>[item.firstElementChild.href,item]));

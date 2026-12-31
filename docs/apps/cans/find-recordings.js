@@ -76,7 +76,8 @@ if re.fullmatch(r"Juice-Cans-[a-z0-9_]+\.txt",basename) and os.system("pbcopy < 
 `.trim();
 
   function command(rows) {
-    if (!Array.isArray(rows) || !rows.length || rows.length>200) throw Error('Use 1 to 200 tracks.');
+    const {MAX_URLS} = root.CansCommands || require('./command-builder.js');
+    if (!Array.isArray(rows) || !rows.length || rows.length > MAX_URLS) throw Error(`Use 1 to ${MAX_URLS} tracks.`);
     const data = rows.map(row => ['artist','title','url'].map(field => {
       const s = row?.[field] ?? '';
       if (typeof s!=='string' || s.length>2048) throw Error('Check the track details first.');

@@ -106,17 +106,33 @@ async function browserTest(){
   current().querySelector('[data-act="demo"]').click();
   await waitFor('Temporary Care Desk sample',()=>current()?.querySelector('.hero'));
   await home();
-  await open('cans',()=>inner('batch-status')?.textContent.includes('200'));
+  await open('cans',()=>inner('batch-status')?.textContent.includes('0 / 250'));
   // No Scanner round trip, network or real track data. Exercise file selection,
   // action buttons and both search providers in the installed offline iframe.
   const cans=current().defaultView;
-  async function importTracks(csv){
+  const box=inner('source-url');
+  const paste=text=>{box.value=text;box.dispatchEvent(new cans.Event('input'))};
+  const full=Array.from({length:250},(_,i)=>'https://example.org/recording/'+(i+1)).join('\n');
+  paste(full);
+  if(!inner('batch-status').textContent.includes('250 / 250')||inner('copy-command').disabled||
+     inner('save-script').disabled||!inner('generated-command').textContent.includes('/recording/250'))
+    throw Error('Full URL batch unavailable');
+  const overflow=full+'\nhttps://example.org/recording/251';
+  paste(overflow);
+  if(!inner('copy-command').disabled||!inner('save-script').disabled||inner('batch-errors').hidden||
+     !inner('batch-errors').textContent.includes('251 pasted')||box.value!==overflow)
+    throw Error('Oversized URL batch must be preserved for correction');
+  paste('');
+  async function importTracks(data,txt=false){
     const select=new cans.DataTransfer(),file=inner('csv-input');
-    select.items.add(new cans.File([csv],'Tracks.csv',{type:'text/csv'}));
+    select.items.add(new cans.File([data],txt?'Retry.txt':'Tracks.csv',{type:txt?'text/plain':'text/csv'}));
     file.files=select.files;
     file.dispatchEvent(new cans.Event('change'));
-    await waitFor('CSV parsed',()=>!file.disabled && !inner('csv-panel').hidden);
+    await waitFor(txt?'Retry TXT parsed':'CSV parsed',()=>!file.disabled && (txt || !inner('csv-panel').hidden));
   }
+  await importTracks(full,true);
+  if(box.value!==full || inner('save-links').disabled)throw Error('Retry TXT lost links');
+  paste('');
   const requests=[];
   cans.fetch=async address=>{
     const url=new URL(address);

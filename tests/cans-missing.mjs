@@ -129,10 +129,28 @@ test('valid longer credits are searched up to 200 characters per field', t => {
   assert.deepEqual(cans.csvRows(result.retry('.csv')),[track(title,artist)]);
 });
 
-test('shell text stays data, sensitive credits stay local and combined batches respect 200', t => {
+test('shell text stays data, sensitive credits stay local and combined batches respect 250', t => {
   const result = run(t,[track("L'été $(touch INJECTED)"),track('https://example.org/private'),track('secret_token=hidden')]);
   assert.deepEqual(result.queries,["ytsearch5:act l'été $(touch injected)","scsearch5:act l'été $(touch injected)"]);
   assert.deepEqual(readdirSync(result.external),[]);
-  const full = Array.from({length:200},(_,i)=>track('Track '+i));
-  assert.throws(()=>cans.build('https://example.org/track','MP3',false,true,new Map(),'local',full), /200/);
+  const full = Array.from({length:250},(_,i)=>track('Track '+i));
+  const mixed = rows=>cans.build('https://example.org/track','MP3',false,true,new Map(),'local',rows);
+  assert.doesNotThrow(()=>mixed(full.slice(1)));
+  assert.throws(()=>mixed(full), /250 tracks/);
+});
+
+test('all 250 URLs survive paste, CSV, copied command and saved script in order', t => {
+  const urls = Array.from({length:250}, (_,i)=>'https://example.org/track/'+(i+1));
+  const text = urls.join('\n');
+  assert.deepEqual(cans.urls(text), urls);
+  const rows = cans.csvRows('url\n'+text);
+  assert.deepEqual(rows.map(row=>row.url), urls);
+  for(const script of [false,true]){
+    const result = run(t,rows,{}, {script});
+    assert.equal(result.status,0,result.stdout);
+    assert.deepEqual(result.downloads,urls);
+  }
+  const overflow = text+'\nhttps://example.org/track/251';
+  assert.throws(()=>cans.build(overflow),/250 links per batch \(251 pasted\)/);
+  assert.throws(()=>cans.script(overflow),/250 links/);
 });
